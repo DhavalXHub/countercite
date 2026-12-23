@@ -20,17 +20,17 @@
 
 ## OWASP Top 10 (web, 2021)
 
-*Pass* means a control exists and the evidence shows it working locally. Nothing is deployed yet, so live headers, TLS and a passive scan are still to do. This review was done by the AI assistant that wrote the code; no independent person has reviewed it.
+*Pass* means a control exists and the evidence shows it working. Live headers, TLS and a passive scan were checked after deployment. This review was done by the AI assistant that wrote the code; no independent person has reviewed it.
 
 | Item | Result | Evidence |
 |---|---|---|
 | A01 Broken access control | pass | `tests/test_access.py` tries every route as guest, two users and admin, and fails if a route is missing from the matrix |
-| A02 Cryptographic failures | pass, TLS not yet checked | HMAC-signed session cookie checked in the database; HSTS; no passwords stored |
+| A02 Cryptographic failures | pass | HMAC-signed session cookie checked in the database; HSTS; TLS 1.1 refused on the live site; no passwords stored |
 | A03 Injection | pass | Parameterised SQL only; no raw HTML; CSV and Markdown export defused (`tests/test_injection.py`); Semgrep |
 | A04 Insecure design | pass | Threat model above; deny by default; quotas and an off switch |
-| A05 Security misconfiguration | pass, live headers not yet checked | CSP with nonce, frame and sniff headers on pages and API; no API docs route; generic errors |
+| A05 Security misconfiguration | pass | CSP with nonce, frame and sniff headers on pages and API; no API docs route; generic errors |
 | A06 Vulnerable components | pass | pip-audit, npm audit and OSV clean after overriding `domutils`; Dependabot with a 7-day cooldown; actions pinned to hashes |
-| A07 Identification and authentication | pass, live sign-in not yet tested | GitHub OAuth only (Better Auth), database sessions, expiry, sign-in rate limit; forged and expired cookies refused |
+| A07 Identification and authentication | pass, signed-in session not tried live | GitHub OAuth only (Better Auth), database sessions, expiry, sign-in rate limit; forged and expired cookies refused |
 | A08 Software and data integrity | pass | Lock files; model files pinned to a revision; protected `main` with required checks |
 | A09 Logging and monitoring | accepted risk | Request IDs, structured logs and an audit log of admin actions, but no alerting on a free plan |
 | A10 Server-side request forgery | pass | Exact host allowlist on every redirect hop, size and time limits (`tests/test_fetch.py`) |
@@ -59,7 +59,16 @@
 | pip-audit, npm audit, OSV-Scanner | clean after the fix above (OSV found 6 advisories in the dev-only `domutils`) |
 | CodeQL | workflows analysed; Python and TypeScript analysis depends on GitHub's default setup detecting them |
 | Built browser files | no secret values; CI checks every build |
-| OWASP ZAP full scan of a throwaway copy (`zap.yml`) | no high findings. Medium: `style-src unsafe-inline` (accepted). Low: no `Cross-Origin-Embedder-Policy` (accepted, it would block GitHub avatars); `/api/auth/sign-in/social` returned 500 because the test copy has no GitHub app (recheck once configured) |
+| OWASP ZAP full scan of a throwaway copy (`zap.yml`) | no failures. Warnings: `style-src unsafe-inline` (accepted); no `Cross-Origin-Embedder-Policy` (accepted, it would block GitHub avatars); a timestamp in a script bundle; a 500 from sign-in that happens only because the test copy has no GitHub app (reproduced) |
+| OWASP ZAP passive baseline of the live site | no failures, 7 warnings: caching notes, inline styles, no COEP, a timestamp, and `Access-Control-Allow-Origin: *`, which Vercel adds to static files such as `robots.txt`; checked absent on pages and API routes |
+
+## Live checks (2026-12-23)
+
+Guest requests to admin and private routes refused, including with a forged cookie; cross-site and
+originless POSTs refused; a 200 KB body refused; dotfiles and API schema routes return 404;
+foreign sign-in callback URLs refused; sign-in is rate limited. A request with a bad body to an
+admin route answers 422 before checking the role, which reveals only field names that are public
+in this repository.
 
 ## Remaining risk
 

@@ -14,6 +14,6 @@ All checked 2026-12-23. "Unconfirmed" means an official page did not state it.
 | GitHub Actions | Standard runners free for public repositories | https://docs.github.com/en/billing/concepts/product-billing/github-actions |
 | CodeRabbit | Free reviews for public repositories; review rate limits not checked | https://www.coderabbit.ai/pricing |
 
-To confirm at Phase 6, once accounts exist: Gemini and Groq limits in their consoles, and that no sign-up asks for a card.
+Observed 2026-12-23 with real keys: Gemini flash models answered 503 (busy) and 429 after a few calls; Groq answered 429 when more than a few long requests arrived in a minute. No sign-up asked for a card. Exact account limits were not read from the consoles.
 
 Storage budget: stay under 700 MB (70% of Neon's 1 GB).

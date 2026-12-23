@@ -1,33 +1,20 @@
 # Progress
 
 ## Done
-- Phase 0: documents, service limits, gitleaks hook, public repo, security settings
-- Phase 1: ingestion, cited answers, CI, `main` ruleset, CodeQL, Dependabot
-- Phase 2: hybrid search, rerank, rewrite and retry, refusal, follow-ups; 80 papers ingested locally
-- Phase 3: search, add, summaries, comparison, contradictions, roles, limits, web interface, browser tests
-- Phase 4: 68 drafted questions, 22 pairs, held-out comparison of A, B and C, failure analysis
-- Phase 5: hardening, restricted database user, backups, injection tests, scans, Lighthouse, security review
-- Features 13 to 16; Vercel config (rehearsed locally only)
+- Phases 0 to 5: ingestion, cited answers, hybrid search, web app, evaluation of A to C, hardening
+- Phase 6: accounts and keys created by the owner
+- Phase 7: database, library, deployment, live checks, saved examples, rollback rehearsal, weekly job
+- Phase 8: README, diagrams, learning, interview and portfolio documents
 
-## Next
-- Phase 6: the owner creates accounts and keys
-- Phase 7: database, library load, deploy, live checks, saved examples, model measurements
-- Phase 8: README, diagrams, interview and portfolio documents
-
-## Blocked
-- Phase 7 needs the accounts and keys from Phase 6.
+## Pending
+- Version D, citation accuracy and contradiction labels (8 of 33 questions saved; see RUNBOOK)
+- A person checking the `ai_drafted` questions and pairs
+- Signed-in features tried by hand on the live site
+- A Ponytail review and a Humanizer pass were not run
+- `OPENALEX_API_KEY` is not set (search works without it)
 
 ## Known problems
-- All answers so far come from the mock model, which quotes passages; answer quality is untested
-- No saved example answers yet; they need a real model
-- Version D, citation accuracy and contradiction labels are not measured
-- All evaluation questions are `ai_drafted`
-- Vercel Services layout, cold start and bundled models are not verified on Vercel
-- Rollback is written in RUNBOOK.md but not rehearsed
-- Words hyphenated across lines lose a real hyphen (`low-rank` can become `lowrank`)
-- Adding a paper waits for download and embedding inside the request
-- Gemini and Groq free limits unconfirmed until keys exist
-
-## Tooling on this machine
-- Present: git, Node 22, Python 3.12, gitleaks 8.30, gh 2.108 and uv 0.14 (installed 2026-12-23)
-- Missing: Docker, psql, Vercel CLI
+- Cited answers can misstate their passage; the rate is not measured
+- Some answerable questions are refused
+- New searches take 7 to 13 s and answers 6 to 11 s on the free host
+- Words hyphenated across lines can lose a real hyphen
