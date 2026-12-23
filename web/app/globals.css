@@ -1,0 +1,64 @@
+::selection { background: color-mix(in srgb, var(--color-accent) 25%, transparent); }
+:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
+
+.page { width: 100%; max-width: 76rem; margin-inline: auto; padding: var(--spacing-6) var(--spacing-4) var(--spacing-10); }
+.measure { max-width: 68ch; }
+.serif, .serif p { font-family: var(--font-family-heading); font-size: 1.125rem; line-height: 1.65; }
+.serif h1, .serif h2 { margin-block: var(--spacing-6) var(--spacing-2); line-height: 1.25; }
+.serif h1 { font-size: 1.728rem; }
+.serif h2 { font-size: 1.2rem; }
+.rule { border-top: 1px solid var(--color-border); padding-top: var(--spacing-4); }
+.num { font-variant-numeric: tabular-nums; }
+.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* answer beside its evidence */
+.split { display: grid; gap: var(--spacing-8); grid-template-columns: minmax(0, 1fr); }
+.margin-column { display: none; }
+@media (min-width: 64rem) {
+  .split { grid-template-columns: minmax(0, 68ch) minmax(18rem, 1fr); }
+  .margin-column { display: block; position: sticky; top: var(--spacing-6); align-self: start; max-height: calc(100dvh - 7rem); overflow-y: auto; }
+}
+
+.cite {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.75em; margin-inline: 0.15em; padding: 0 0.3em;
+  font: 600 0.75em var(--font-family-body); font-variant-numeric: tabular-nums;
+  color: var(--color-accent); background: transparent; cursor: pointer;
+  border: 1px solid currentColor; border-radius: var(--radius-inner);
+  position: relative; vertical-align: 0.15em;
+}
+.cite::after { content: ""; position: absolute; inset: -0.9em -0.2em; } /* a finger-sized target */
+.cite[aria-pressed="true"] { color: var(--color-background-body); background: var(--color-accent); }
+
+.evidence { border-top: 1px solid var(--color-border); padding: var(--spacing-3) var(--spacing-2); transition: background-color 160ms ease-out; }
+.evidence[data-active="true"] { background: color-mix(in srgb, var(--color-accent) 11%, transparent); }
+.quote { font-family: var(--font-family-heading); line-height: 1.55; overflow-wrap: anywhere; }
+
+.scroll-x { overflow-x: auto; }
+.row { border-top: 1px solid var(--color-border); padding-block: var(--spacing-4); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}
+
+.compare { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.compare th, .compare td { border-top: 1px solid var(--color-border); padding: var(--spacing-3); text-align: start; vertical-align: top; }
+.compare td { min-width: 15rem; }
+.compare thead th { font-family: var(--font-family-heading); }
+
+.pair { display: grid; gap: var(--spacing-8); grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 48rem) { .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.conditions { margin: 0; display: grid; gap: var(--spacing-1); }
+.conditions > div { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--spacing-2); }
+.conditions dt { color: var(--color-text-secondary); }
+.conditions dd { margin: 0; }
+
+.filters { display: grid; gap: var(--spacing-3); grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+
+/* quiet link to the privacy page */
+.foot { border-top: 1px solid var(--color-border); max-width: 76rem; margin-inline: auto; padding: var(--spacing-4); color: var(--color-text-secondary); }
+.foot a { color: inherit; display: inline-block; padding-block: var(--spacing-3); }
+
+.quote[data-clamped="true"] { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.textbutton { font: inherit; color: inherit; background: none; border: 0; padding: var(--spacing-2) 0; min-height: 44px; text-align: start; cursor: pointer; text-decoration: underline; text-decoration-color: var(--color-border); text-underline-offset: 0.3em; }
+.textbutton:hover { text-decoration-color: var(--color-accent); }
