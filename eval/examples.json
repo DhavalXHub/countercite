@@ -1,0 +1,1034 @@
+[
+ {
+  "question": "How does speculative decoding speed up generation without changing the output?",
+  "result": {
+   "answer": "Speculative decoding works by first using a smaller “draft” model to generate a batch of candidate tokens in parallel, and then having the full target model evaluate the conditional probabilities of all those draft tokens in a single inference step, accepting each token sequentially if its probability matches what the target model would produce. This lets the system produce several tokens during the time normally required for one token, yielding speed‑ups of about two to three times in practice while keeping the model architecture, training procedure and output distribution unchanged, so the final generated text is identical to that of standard auto‑regressive decoding [P2] [P5]. The method therefore accelerates generation through increased concurrency and parallel verification rather than by altering the underlying model, guaranteeing output equivalence with the original decoder [P1] [P5].",
+   "refused": false,
+   "citations": [
+    {
+     "id": "P2",
+     "title": "A Survey on Efficient Inference for Large Language Models",
+     "section": "Speculative Decoding",
+     "page_start": 23,
+     "page_end": 24,
+     "quote": "Speculative decoding [268], [269] is an innovative decoding technique for auto-regressive LLMs designed to enhance decoding efficiency without compromising the fidelity of outputs. The core idea of this approach involves employing a smaller model, termed a draft model, to predict several subsequent tokens efficiently, followed by validation of these predictions using the target LLM in parallel. This methodology aims to enable the LLM to generate multiple tokens within the time frame typically required for a single inference. Fig. 16 demonstrates the comparison of the traditional auto-regressive decoding method and the speculative decoding approach. Formally, speculative decoding approach consists of two steps: 1) Draft Construction: It employs the draft model to generate several subsequent tokens, namely draft tokens, in parallel or in the auto-regressive manner. 2) Draft Verification: It employs the target model to compute the conditional probabilities of all the draft tokens in a single LLM inference step, subsequently determining the acceptance of each draft token sequentially. The acceptance rate, representing the average number of accepted draft tokens per inference step, serves as a key metric for evaluating the performance of a speculative decoding algorithm. LLM Draft Model Optional LLM Generated Token Draft Token Token Accept Token Reject (a) Auto-regressive Decoding (b) Speculative Decoding Fig. 16. Comparison of auto-regressive decoding (a) and speculative decoding (b). Speculative decoding ensures output equivalence with standard auto-regressive decoding methods. Traditional decoding techniques typically employ two primary sampling TABLE 5 Comparison of several open-source implementations of speculative decoding. In this table, we also show the additional overhead of constructing draft models. Note that for SpD [236], [237], LADE [246], Medusa [50] and Eagle [247], we report the training cost from their original papers. And for SSD [239] and REST [29], we run the sub-LLM search and datastore construction with the code they provide, and report the time cost.",
+     "url": "https://arxiv.org/pdf/2404.14294v3#page=23"
+    },
+    {
+     "id": "P5",
+     "title": "Fast Inference from Transformers via Speculative Decoding",
+     "section": "Discussion",
+     "page_start": 8,
+     "page_end": 8,
+     "quote": "We presented speculative sampling which enables efficient stochastic speculative execution - i.e. speculative execution in the stochastic setting. We analyzed its impact on decoding from autoregressive models like Transformers via speculative decoding and have shown that given enough compute resources, we get meaningful 2X-3X speedups in practice vs T5X, a popular optimized implementation. One limitation of speculative execution in general, and of speculative decoding in particular, is that latency is improved through increased concurrency at the cost of an increased number of arithmetic operations. Thus, our method is not helpful for configurations where additional computation resources are not available. However, in common cases where additional computation resources are available (e.g. when memory bandwidth is the bottleneck) our method provides the speedup with significant benefits: the model architecture doesn’t change, retraining isn’t required, and most importantly, the output distribution is guaranteed to stay the same. Our method is easy to implement, and can be used to speedup inference using out-of-the-box models without developing and evaluating custom schemes. There are several directions for follow up research, importantly, further investigating the compatibility of speculative decoding with beam search (see Appendix A.4). Also, while our method yields substantial speedups with existing off-theshelf approximation models, greater improvements might be obtained via custom approximation models (Section 3.6), such as those with custom architectures (e.g. custom sizes, non-autoregressive models, or various heuristics) or with custom training procedures (e.g. standard distillation with soft targets from Mp, or optimizing Mq for α directly). It could also be interesting to explore a hierarchical version of the algorithm, where the approximation model is itself accelerated by an even faster model, which could allow for more capable approximation models. In this work we fixed the approximation model and the number of guesses",
+     "url": "https://arxiv.org/pdf/2211.17192v2#page=8"
+    },
+    {
+     "id": "P1",
+     "title": "Fast Inference from Transformers via Speculative Decoding",
+     "section": "Introduction",
+     "page_start": 2,
+     "page_end": 2,
+     "quote": "latency improvement of 2X-3X, without any change to the outputs (Section 4). Our method is easy to employ in actual production settings, doesn’t require training new models, and doesn’t change the outputs. Therefore, in common situations where memory bandwidth is the bottleneck, and compute resources are available, it may be a good default to accelerate sampling from autoregressive models like Transformers. To summarize, our main contributions are: (1) A generalization of speculative execution to the stochastic setting, with a novel sampling method we call speculative sampling, and (2) A decoding mechanism we call speculative decoding that can accelerate decoding from autoregressive models, without any change to the model architectures, training regimes and output distributions.",
+     "url": "https://arxiv.org/pdf/2211.17192v2#page=2"
+    }
+   ],
+   "closest": [],
+   "trace": {
+    "ms": {
+     "retrieve": 67.9,
+     "rerank": 2083.1,
+     "generate": 1148.9
+    },
+    "retried": false,
+    "input_tokens": 2020,
+    "output_tokens": 389,
+    "provider": "groq:openai/gpt-oss-120b",
+    "query": "How does speculative decoding speed up generation without changing the output?",
+    "queries": [
+     "How does speculative decoding speed up generation without changing the output?"
+    ],
+    "passages": [
+     {
+      "title": "Fast Inference from Transformers via Speculative Decoding",
+      "arxiv_id": "2211.17192",
+      "page_end": 2,
+      "section": "Introduction",
+      "page_start": 2,
+      "vector_rank": 4,
+      "fulltext_rank": null,
+      "similarity": 0.8209260595396923,
+      "rerank_score": 5.945011138916016,
+      "kept": true,
+      "preview": "latency improvement of 2X-3X, without any change to the outputs (Section 4). Our method is easy to employ in actual production settings, doesn’t require training new models, and doesn’t change the out"
+     },
+     {
+      "title": "A Survey on Efficient Inference for Large Language Models",
+      "arxiv_id": "2404.14294",
+      "page_end": 24,
+      "section": "Speculative Decoding",
+      "page_start": 23,
+      "vector_rank": null,
+      "fulltext_rank": 1,
+      "similarity": 0.7884582498893007,
+      "rerank_score": 3.42639422416687,
+      "kept": true,
+      "preview": "Speculative decoding [268], [269] is an innovative decoding technique for auto-regressive LLMs designed to enhance decoding efficiency without compromising the fidelity of outputs. The core idea of th"
+     },
+     {
+      "title": "Fast Inference from Transformers via Speculative Decoding",
+      "arxiv_id": "2211.17192",
+      "page_end": 2,
+      "section": "Introduction",
+      "page_start": 1,
+      "vector_rank": 3,
+      "fulltext_rank": 5,
+      "similarity": 0.8224180970218955,
+      "rerank_score": 3.385774850845337,
+      "kept": true,
+      "preview": "2021; Scardapane et al., 2020; Bapna et al., 2020; Elbayad et al., 2019; Schwartz et al., 2020) aim to use less compute resources for easier inference steps. While many of these solutions have proven "
+     },
+     {
+      "title": "Efficient Large Language Models: A Survey",
+      "arxiv_id": "2312.03863",
+      "page_end": 17,
+      "section": "Efficient Inference",
+      "page_start": 17,
+      "vector_rank": 6,
+      "fulltext_rank": 2,
+      "similarity": 0.8096103441250792,
+      "rerank_score": 3.086548089981079,
+      "kept": true,
+      "preview": "policy that permits the smaller draft model to waive control to the larger target model when it lacks sufficient confidence; and the rollback policy that enables the target model to revisit and rectif"
+     },
+     {
+      "title": "Fast Inference from Transformers via Speculative Decoding",
+      "arxiv_id": "2211.17192",
+      "page_end": 8,
+      "section": "Discussion",
+      "page_start": 8,
+      "vector_rank": 1,
+      "fulltext_rank": null,
+      "similarity": 0.834095065905912,
+      "rerank_score": 2.488712787628174,
+      "kept": true,
+      "preview": "We presented speculative sampling which enables efficient stochastic speculative execution - i.e. speculative execution in the stochastic setting. We analyzed its impact on decoding from autoregressiv"
+     },
+     {
+      "title": "Accelerating Large Language Model Decoding with Speculative Sampling",
+      "arxiv_id": "2302.01318",
+      "page_end": 8,
+      "section": "Results",
+      "page_start": 7,
+      "vector_rank": 2,
+      "fulltext_rank": null,
+      "similarity": 0.824443368514188,
+      "rerank_score": 2.0161995887756348,
+      "kept": false,
+      "preview": "depend on the acceptance of previous tokens. This results in the average speedup plateauing or even degrading with a larger 𝐾 (for example, XSum with nucleus’s latency is minimised at 𝐾 = 3), dependin"
+     },
+     {
+      "title": "Fast Inference from Transformers via Speculative Decoding",
+      "arxiv_id": "2211.17192",
+      "page_end": 4,
+      "section": "Walltime Improvement",
+      "page_start": 4,
+      "vector_rank": 7,
+      "fulltext_rank": null,
+      "similarity": 0.8093762170524913,
+      "rerank_score": 1.4588446617126465,
+      "kept": false,
+      "preview": "the standard decoding algorithm is T, we get the desired result. Note that Theorem 3.8 assumes long enough generations (for example, since we run Mp at least once, the improvement factor is capped by "
+     },
+     {
+      "title": "A Survey on Efficient Inference for Large Language Models",
+      "arxiv_id": "2404.14294",
+      "page_end": 25,
+      "section": "Speculative Decoding",
+      "page_start": 24,
+      "vector_rank": null,
+      "fulltext_rank": 4,
+      "similarity": 0.7833151559013369,
+      "rerank_score": 1.063354253768921,
+      "kept": false,
+      "preview": "integrating rich contextual features from the target LLM into the draft model’s input. Kangaroo [249] uses a fixed shallow subnetwork as the draft model, and trains a lightweight adapter on the top of"
+     },
+     {
+      "title": "Fast Inference from Transformers via Speculative Decoding",
+      "arxiv_id": "2211.17192",
+      "page_end": 4,
+      "section": "Walltime Improvement",
+      "page_start": 4,
+      "vector_rank": 5,
+      "fulltext_rank": null,
+      "similarity": 0.8099579811096421,
+      "rerank_score": 0.31167909502983093,
+      "kept": false,
+      "preview": "We’ve shown that with the i.i.d. assumption our algorithm reduces the number of calls to the target model by a factor of 1−α γ+1 1−α . Note that speculative execution in general, and our algorithm in "
+     },
+     {
+      "title": "A Survey on Efficient Inference for Large Language Models",
+      "arxiv_id": "2404.14294",
+      "page_end": 24,
+      "section": "Speculative Decoding",
+      "page_start": 24,
+      "vector_rank": 11,
+      "fulltext_rank": 3,
+      "similarity": 0.8004306912935661,
+      "rerank_score": 0.07639633119106293,
+      "kept": false,
+      "preview": "we report the training cost from their original papers. And for SSD [239] and REST [29], we run the sub-LLM search and datastore construction with the code they provide, and report the time cost. Besi"
+     },
+     {
+      "title": "Efficient Large Language Models: A Survey",
+      "arxiv_id": "2312.03863",
+      "page_end": 17,
+      "section": "Efficient Inference",
+      "page_start": 16,
+      "vector_rank": null,
+      "fulltext_rank": 6,
+      "similarity": 0.778057634830497,
+      "rerank_score": -0.21502156555652618,
+      "kept": false,
+      "preview": "Efficient inference techniques focus on reducing the costs of the LLMs inference process. As summarized in Figure 10, efficient inference techniques can be grouped into techniques at algorithm level a"
+     },
+     {
+      "title": "A Survey on Efficient Inference for Large Language Models",
+      "arxiv_id": "2404.14294",
+      "page_end": 3,
+      "section": "Inference Process of LLMs",
+      "page_start": 3,
+      "vector_rank": null,
+      "fulltext_rank": 7,
+      "similarity": 0.7116419329216451,
+      "rerank_score": -4.661630153656006,
+      "kept": false,
+      "preview": "and value (V) pairs within the Multi-Head Self-Attention (MHSA) block. This technique has been widely adopted in LLM inference engines and systems due to its substantial optimization of generation lat"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "question": "Which pruning methods work on large language models in one shot?",
+  "result": {
+   "answer": "SparseGPT is a post‑training one‑shot pruning method that does not require any finetuning of GPT‑scale models [P1]. Earlier work also identified accurate one‑shot pruning methods such as AdaPrune (from Hubara et al., 2021a) and a method by Frantar et al., 2022b [P2]. A simple magnitude‑based pruning baseline applied layer‑wise can also be used in a one‑shot fashion for very large models [P3].",
+   "refused": false,
+   "citations": [
+    {
+     "id": "P1",
+     "title": "SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot",
+     "section": "Related Work",
+     "page_start": 8,
+     "page_end": 8,
+     "quote": "Pruning Methods. To our knowledge, we are the first to investigate pruning of massive GPT-scale models, e.g. with more than 10 billion parameters. One justification for this surprising gap is the fact that most existing pruning methods, e.g. (Han et al., 2016; Gale et al., 2019; Kurtic & Alistarh, 2022), require extensive retraining following the pruning step in order to recover accuracy, while GPT-scale models usually require massive amounts of computation and parameter tuning both for training or finetuning (Zhang et al., 2022). SparseGPT is a post-training method for GPTscale models, as it does not perform any finetuning. So far, post-training pruning methods have only been investigated at the scale of classic CNN or BERT-type models (Hubara et al., 2021a; Frantar et al., 2022b; Kwon et al., 2022), which have 100-1000x fewer weights than our models of interest. We discussed the challenges of scaling these methods, and their relationship to SparseGPT, in Section 2. Post-Training Quantization. By contrast, there has been significant work on post-training methods for quantizing open GPT-scale models (Zhang et al., 2022; Scao et al., 2022). Specifically, the ZeroQuant (Yao et al., 2022), LLM.int8() (Dettmers et al., 2022) and nuQmm (Park et al., 2022a) methods investigated the feasibility of round-tonearest quantization for billion-parameter models, showing that 8-bit quantization for weights is feasible via this approach, but that activation quantization can be difficult due to the existence of outlier features. Frantar et al.",
+     "url": "https://arxiv.org/pdf/2301.00774v3#page=8"
+    },
+    {
+     "id": "P2",
+     "title": "SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot",
+     "section": "Introduction",
+     "page_start": 1,
+     "page_end": 1,
+     "quote": "Large Language Models (LLMs) from the Generative Pretrained Transformer (GPT) family have shown remarkable performance on a wide range of tasks, but are difficult to deploy because of their massive size and computational costs. For illustration, the top-performing GPT-175B models have 175 billion parameters, which total at least 320GB (counting multiples of 1024) of storage in half-precision (FP16) format, leading it to require at least five A100 GPUs with 80GB of memory each for inference. It is therefore natural that there has been significant interest in reducing these costs via model compression. To date, virtually all existing GPT compression approaches have focused on quantization (Dettmers et al., 2022; Yao et al., 2022; Xiao et al., 2022; Frantar et al., 2022a), that is, reducing the precision of the model’s numerical representation. A complementary approach for compression is pruning, which removes network elements, from individual weights (unstructured pruning) to higher-granularity structures such as rows/columns of the weight matrices (structured pruning). 1 Institute of Science and Technology Austria (ISTA) 2Neural Magic Inc. Corresponding author: elias.frantar@ist.ac.at Pruning has a long history (LeCun et al., 1989; Hassibi et al., 1993), and has been applied successfully in the case of vision and smaller-scale language models (Hoefler et al., 2021). Yet, the best-performing pruning methods require extensive retraining of the model to recover accuracy. In turn, this is extremely expensive for GPT-scale models. While some accurate one-shot pruning methods exist (Hubara et al., 2021a; Frantar et al., 2022b), compressing the model without retraining, unfortunately even they become very expensive",
+     "url": "https://arxiv.org/pdf/2301.00774v3#page=1"
+    },
+    {
+     "id": "P3",
+     "title": "SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot",
+     "section": "Experiments",
+     "page_start": 6,
+     "page_end": 6,
+     "quote": "in turn based on the popular EleutherAI-evalharness (EleutherAI, 2022). Additional evaluation details can be found in Appendix B. All dense and sparse results were computed with exactly the same code, available as supplementary material, to ensure a fair comparison. Baselines. We compare against the standard magnitude pruning baseline (Zhu & Gupta, 2017), applied layer-wise, which scales to the very largest models. On models up to 1B parameters, we compare also against AdaPrune (Hubara et al., 2021a), the most efficient among existing accurate post-training pruning methods. For this, we use the memoryoptimized reimplementation of Frantar & Alistarh (2022) and further tune the hyper-parameters provided by the AdaPrune authors. We thus achieve a ≈ 3× speedup without impact on solution quality, for our models of interest.",
+     "url": "https://arxiv.org/pdf/2301.00774v3#page=6"
+    }
+   ],
+   "closest": [],
+   "trace": {
+    "ms": {
+     "retrieve": 72.6,
+     "rerank": 1508.7,
+     "generate": 1315.6
+    },
+    "retried": false,
+    "input_tokens": 1831,
+    "output_tokens": 574,
+    "provider": "groq:openai/gpt-oss-120b",
+    "query": "Which pruning methods work on large language models in one shot?",
+    "queries": [
+     "Which pruning methods work on large language models in one shot?"
+    ],
+    "passages": [
+     {
+      "title": "SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot",
+      "arxiv_id": "2301.00774",
+      "page_end": 8,
+      "section": "Related Work",
+      "page_start": 8,
+      "vector_rank": 1,
+      "fulltext_rank": null,
+      "similarity": 0.8360214233398438,
+      "rerank_score": 7.30656099319458,
+      "kept": true,
+      "preview": "Pruning Methods. To our knowledge, we are the first to investigate pruning of massive GPT-scale models, e.g. with more than 10 billion parameters. One justification for this surprising gap is the fact"
+     },
+     {
+      "title": "SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot",
+      "arxiv_id": "2301.00774",
+      "page_end": 1,
+      "section": "Introduction",
+      "page_start": 1,
+      "vector_rank": 2,
+      "fulltext_rank": null,
+      "similarity": 0.8359868624218203,
+      "rerank_score": 7.294052600860596,
+      "kept": true,
+      "preview": "Large Language Models (LLMs) from the Generative Pretrained Transformer (GPT) family have shown remarkable performance on a wide range of tasks, but are difficult to deploy because of their massive si"
+     },
+     {
+      "title": "SparseGPT: Massive Language Models Can Be Accurately Pruned in One-Shot",
+      "arxiv_id": "2301.00774",
+      "page_end": 6,
+      "section": "Experiments",
+      "page_start": 6,
+      "vector_rank": 4,
+      "fulltext_rank": null,
+      "similarity": 0.8305541973975794,
+      "rerank_score": 7.237590789794922,
+      "kept": true,
+      "preview": "in turn based on the popular EleutherAI-evalharness (EleutherAI, 2022). Additional evaluation details can be found in Appendix B. All dense and sparse results were computed with exactly the same code,"
+     },
+     {
+      "title": "LLM-Pruner: On the Structural Pruning of Large Language Models",
+      "arxiv_id": "2305.11627",
+      "page_end": 2,
+      "section": "Evaluation",
+      "page_start": 2,
+      "vector_rank": 3,
+      "fulltext_rank": null,
+      "similarity": 0.8352679014205933,
+      "rerank_score": 6.7131733894348145,
+      "kept": true,
+      "preview": "to assess both the generation quality and the zero-shot classification performance of the pruned models. The experimental results demonstrate that even with the removal of 20% of the parameters, the p"
+     },
+     {
+      "title": "A Simple and Effective Pruning Approach for Large Language Models",
+      "arxiv_id": "2306.11695",
+      "page_end": 21,
+      "section": "Zero-Shot Tasks",
+      "page_start": 20,
+      "vector_rank": 5,
+      "fulltext_rank": null,
+      "similarity": 0.8290455341339111,
+      "rerank_score": 6.666921138763428,
+      "kept": true,
+      "preview": "For zero-shot results in Section 4.1, the 7 evaluated zero-shot tasks are: BoolQ (Clark et al., 2019), RTE (Wang et al., 2018), HellaSwag (Zellers et al., 2019), WinoGrande (Sakaguchi et al., 2019), A"
+     },
+     {
+      "title": "LLM-Pruner: On the Structural Pruning of Large Language Models",
+      "arxiv_id": "2305.11627",
+      "page_end": 6,
+      "section": "Experimental Settings",
+      "page_start": 5,
+      "vector_rank": 6,
+      "fulltext_rank": null,
+      "similarity": 0.8279770612716675,
+      "rerank_score": 5.7814788818359375,
+      "kept": false,
+      "preview": "Foundation Large Language Model. To showcase the effectiveness and versatility of LLM-Pruner, we test it over three open-source large language models with two kinds of structure: LLaMA-7B [49], Vicuna"
+     },
+     {
+      "title": "ShortGPT: Layers in Large Language Models are More Redundant Than You Expect",
+      "arxiv_id": "2403.03853",
+      "page_end": 10,
+      "section": "Related works",
+      "page_start": 9,
+      "vector_rank": null,
+      "fulltext_rank": 1,
+      "similarity": 0.8161864280700684,
+      "rerank_score": 4.893476486206055,
+      "kept": false,
+      "preview": "To reduce the inference cost of large language models and increase their practical applications, there have been many recent works on compressing models, which can be classified into two categories: m"
+     },
+     {
+      "title": "Rethinking the Value of Network Pruning",
+      "arxiv_id": "1810.05270",
+      "page_end": 13,
+      "section": "Discussion And Conclusion",
+      "page_start": 12,
+      "vector_rank": null,
+      "fulltext_rank": 6,
+      "similarity": 0.7778477668762207,
+      "rerank_score": 0.3631570041179657,
+      "kept": false,
+      "preview": "Our results encourage more careful and fair baseline evaluations of structured pruning methods. In addition to high accuracy, training predefined target models from scratch has the following benefits "
+     },
+     {
+      "title": "BitNet: Scaling 1-bit Transformers for Large Language Models",
+      "arxiv_id": "2310.11453",
+      "page_end": 2,
+      "section": "Introduction",
+      "page_start": 2,
+      "vector_rank": null,
+      "fulltext_rank": 5,
+      "similarity": 0.7353434781832543,
+      "rerank_score": -0.4512666165828705,
+      "kept": false,
+      "preview": "is unknown whether quantization-aware training follows the scaling law of neural language models. In this work, we focus on binarization (i.e., 1-bit), which is the extreme case of quantization, appli"
+     },
+     {
+      "title": "Scaling Down to Scale Up: A Guide to Parameter-Efficient Fine-Tuning",
+      "arxiv_id": "2303.15647",
+      "page_end": 57,
+      "section": "Appendix",
+      "page_start": 56,
+      "vector_rank": null,
+      "fulltext_rank": 3,
+      "similarity": 0.6358530521392822,
+      "rerank_score": -11.111164093017578,
+      "kept": false,
+      "preview": "Large Compacter++ BoolQ 1 83.76 T5 Large Compacter++ BoolQ 0 83.46 T5 Large Compacter++ COPA 42 61.00 T5 Large Compacter++ COPA 1 65.00 T5 Large Compacter++ COPA 0 64.00 T5 Large Compacter++ RTE 42 85"
+     },
+     {
+      "title": "Scaling Down to Scale Up: A Guide to Parameter-Efficient Fine-Tuning",
+      "arxiv_id": "2303.15647",
+      "page_end": 56,
+      "section": "Appendix",
+      "page_start": 56,
+      "vector_rank": null,
+      "fulltext_rank": 2,
+      "similarity": 0.6170591439394936,
+      "rerank_score": -11.147624969482422,
+      "kept": false,
+      "preview": "(all) COPA 76.00 T5 Large 73.00 T5 Large 76.00 T5 Large LoRa (all) BoolQ 42 85.35 T5 Large LoRa (all) BoolQ 1 85.02 T5 Large LoRa (all) BoolQ 0 85.66 T5 Large LoRa (all) CNN 42 27.68 T5 Large LoRa (al"
+     },
+     {
+      "title": "Scaling Down to Scale Up: A Guide to Parameter-Efficient Fine-Tuning",
+      "arxiv_id": "2303.15647",
+      "page_end": 57,
+      "section": "Appendix",
+      "page_start": 57,
+      "vector_rank": null,
+      "fulltext_rank": 4,
+      "similarity": 0.6409157132556621,
+      "rerank_score": -11.244935035705566,
+      "kept": false,
+      "preview": "T5 Large MAM CNN 42 21.15 T5 Large MAM CNN 1 T5 Large MAM CNN 0 T5 Large Prefix_tuning BoolQ 42 62.17 T5 Large Prefix_tuning BoolQ 1 62.17 T5 Large Prefix_tuning BoolQ 0 62.17 T5 Large Prefix_tuning C"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "question": "How much of BERT's performance does DistilBERT keep, and how much faster is it?",
+  "result": {
+   "answer": "DistilBERT retains about 97 % of BERT’s language‑understanding performance while being roughly 60 % faster than the original model. [P1] [P2]",
+   "refused": false,
+   "citations": [
+    {
+     "id": "P1",
+     "title": "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter",
+     "section": "Conclusion and future work",
+     "page_start": 5,
+     "page_end": 5,
+     "quote": "We introduced DistilBERT, a general-purpose pre-trained version of BERT, 40% smaller, 60% faster, that retains 97% of the language understanding capabilities. We showed that a general-purpose language model can be successfully trained with distillation and analyzed the various components with an ablation study. We further demonstrated that DistilBERT is a compelling option for edge applications.",
+     "url": "https://arxiv.org/pdf/1910.01108v4#page=5"
+    },
+    {
+     "id": "P2",
+     "title": "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter",
+     "section": "Downstream task benchmark",
+     "page_start": 4,
+     "page_end": 4,
+     "quote": "parameters of each model along with the inference time needed to do a full pass on the STSB development set on CPU (Intel Xeon E5-2690 v3 Haswell @2.9GHz) using a batch size of 1. DistilBERT has 40% fewer parameters than BERT and is 60% faster than BERT. On device computation We studied whether DistilBERT could be used for on-the-edge applications by building a mobile application for question answering. We compare the average inference time on a recent smartphone (iPhone 7 Plus) against our previously trained question answering model based on BERT-base. Excluding the tokenization step, DistilBERT is 71% faster than BERT, and the whole model weighs 207 MB (which could be further reduced with quantization). Our code is available5 .",
+     "url": "https://arxiv.org/pdf/1910.01108v4#page=4"
+    }
+   ],
+   "closest": [],
+   "trace": {
+    "ms": {
+     "retrieve": 42.0,
+     "rerank": 1302.1,
+     "generate": 739.7
+    },
+    "retried": false,
+    "input_tokens": 1933,
+    "output_tokens": 291,
+    "provider": "groq:openai/gpt-oss-120b",
+    "query": "How much of BERT's performance does DistilBERT keep, and how much faster is it?",
+    "queries": [
+     "How much of BERT's performance does DistilBERT keep, and how much faster is it?"
+    ],
+    "passages": [
+     {
+      "title": "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter",
+      "arxiv_id": "1910.01108",
+      "page_end": 5,
+      "section": "Conclusion and future work",
+      "page_start": 5,
+      "vector_rank": 2,
+      "fulltext_rank": null,
+      "similarity": 0.7711020248471497,
+      "rerank_score": 5.820965766906738,
+      "kept": true,
+      "preview": "We introduced DistilBERT, a general-purpose pre-trained version of BERT, 40% smaller, 60% faster, that retains 97% of the language understanding capabilities. We showed that a general-purpose language"
+     },
+     {
+      "title": "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter",
+      "arxiv_id": "1910.01108",
+      "page_end": 4,
+      "section": "Downstream task benchmark",
+      "page_start": 4,
+      "vector_rank": 3,
+      "fulltext_rank": null,
+      "similarity": 0.7649499177932794,
+      "rerank_score": 5.734283924102783,
+      "kept": true,
+      "preview": "parameters of each model along with the inference time needed to do a full pass on the STSB development set on CPU (Intel Xeon E5-2690 v3 Haswell @2.9GHz) using a batch size of 1. DistilBERT has 40% f"
+     },
+     {
+      "title": "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter",
+      "arxiv_id": "1910.01108",
+      "page_end": 3,
+      "section": "DistilBERT: a distilled version of BERT",
+      "page_start": 3,
+      "vector_rank": 1,
+      "fulltext_rank": 1,
+      "similarity": 0.7784329784850504,
+      "rerank_score": 5.40980339050293,
+      "kept": true,
+      "preview": "86.2 53.4 91.5 70.4 56.3 BERT-base 79.5 56.3 86.7 88.6 91.8 89.6 69.3 92.7 89.0 53.5 DistilBERT 77.0 51.3 82.2 87.5 89.2 88.5 59.9 91.3 86.9 56.3 Table 2: DistilBERT yields to comparable performance o"
+     },
+     {
+      "title": "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter",
+      "arxiv_id": "1910.01108",
+      "page_end": 4,
+      "section": "Downstream task benchmark",
+      "page_start": 3,
+      "vector_rank": 5,
+      "fulltext_rank": 12,
+      "similarity": 0.7363282913574665,
+      "rerank_score": 4.515233993530273,
+      "kept": true,
+      "preview": "Downstream tasks We further study the performances of DistilBERT on several downstream tasks under efficient inference constraints: a classification task (IMDb sentiment classification - Maas et al. ["
+     },
+     {
+      "title": "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter",
+      "arxiv_id": "1910.01108",
+      "page_end": 3,
+      "section": "DistilBERT: a distilled version of BERT",
+      "page_start": 2,
+      "vector_rank": 6,
+      "fulltext_rank": 7,
+      "similarity": 0.7239527270822105,
+      "rerank_score": 3.8315606117248535,
+      "kept": true,
+      "preview": "Student architecture In the present work, the student - DistilBERT - has the same general architecture as BERT. The token-type embeddings and the pooler are removed while the number of layers is reduc"
+     },
+     {
+      "title": "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter",
+      "arxiv_id": "1910.01108",
+      "page_end": 4,
+      "section": "Ablation study",
+      "page_start": 4,
+      "vector_rank": 4,
+      "fulltext_rank": null,
+      "similarity": 0.761043741640823,
+      "rerank_score": 3.229691743850708,
+      "kept": false,
+      "preview": "In this section, we investigate the influence of various components of the triple loss and the student initialization on the performances of the distilled model. We report the macro-score on GLUE. Tab"
+     },
+     {
+      "title": "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter",
+      "arxiv_id": "1910.01108",
+      "page_end": 3,
+      "section": "Experiments",
+      "page_start": 3,
+      "vector_rank": 7,
+      "fulltext_rank": null,
+      "similarity": 0.7103225973152368,
+      "rerank_score": 3.016193389892578,
+      "kept": false,
+      "preview": "General Language Understanding We assess the language understanding and generalization capabilities of DistilBERT on the General Language Understanding Evaluation (GLUE) benchmark [Wang et al., 2018],"
+     },
+     {
+      "title": "Q-BERT: Hessian Based Ultra Low Precision Quantization of BERT",
+      "arxiv_id": "1909.05840",
+      "page_end": 1,
+      "section": "Front matter",
+      "page_start": 1,
+      "vector_rank": null,
+      "fulltext_rank": 6,
+      "similarity": 0.5547272828383883,
+      "rerank_score": -2.3466224670410156,
+      "kept": false,
+      "preview": "precision quantization [8, 36, 43], etc. However, there is very limited work done on NLP [33, 37], particularly on BERT-based models, which are actually more in need of model compression and accelerat"
+     },
+     {
+      "title": "MobileBERT: a Compact Task-Agnostic BERT for Resource-Limited Devices",
+      "arxiv_id": "2004.02984",
+      "page_end": 2,
+      "section": "Related Work",
+      "page_start": 2,
+      "vector_rank": null,
+      "fulltext_rank": 2,
+      "similarity": 0.6447615431320233,
+      "rerank_score": -2.4582412242889404,
+      "kept": false,
+      "preview": "Recently, compression of BERT has attracted much attention. Turc et al. (2019) propose to pre-train the smaller BERT models to improve task-specific knowledge distillation. Tang et al. (2019) distill "
+     },
+     {
+      "title": "TinyBERT: Distilling BERT for Natural Language Understanding",
+      "arxiv_id": "1909.10351",
+      "page_end": 2,
+      "section": "Introduction",
+      "page_start": 2,
+      "vector_rank": null,
+      "fulltext_rank": 5,
+      "similarity": 0.6241049990591419,
+      "rerank_score": -2.891439914703369,
+      "kept": false,
+      "preview": "method to distill the knowledge embedded in teacher BERT. Specifically, we design three types of loss functions to fit different representations from BERT layers: 1) the output of the embedding layer;"
+     },
+     {
+      "title": "Q-BERT: Hessian Based Ultra Low Precision Quantization of BERT",
+      "arxiv_id": "1909.05840",
+      "page_end": 1,
+      "section": "Front matter",
+      "page_start": 1,
+      "vector_rank": null,
+      "fulltext_rank": 3,
+      "similarity": 0.575233740352581,
+      "rerank_score": -3.5653204917907715,
+      "kept": false,
+      "preview": "Q-BERT: Hessian Based Ultra Low Precision Quantization of BERT Sheng Shen∗ , Zhen Dong∗ , Jiayu Ye∗ , Linjian Ma† , Zhewei Yao, Amir Gholami, Michael W. Mahoney, Kurt Keutzer University of California "
+     },
+     {
+      "title": "Orca: Progressive Learning from Complex Explanation Traces of GPT-4",
+      "arxiv_id": "2306.02707",
+      "page_end": 18,
+      "section": "AGIEval Results",
+      "page_start": 18,
+      "vector_rank": null,
+      "fulltext_rank": 4,
+      "similarity": 0.5109837929635427,
+      "rerank_score": -8.368973731994629,
+      "kept": false,
+      "preview": "(w/o Psg.) 66 94 38.4 44.2 51 26.2 38.8 (48.1%) Average 67.1 93.8 41.9 47.2 62 29.3 41.7 (42.1%) Table 8: Zero-shot performance comparison of Text-da-vinci-003, ChatGPT, GPT-4, Vicuna, and Orca in AGI"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "question": "What problem does PagedAttention solve when serving language models?",
+  "result": {
+   "answer": "PagedAttention is introduced to tackle the memory challenges that arise when serving large language models, specifically the difficulty of managing the key‑value (KV) cache within limited memory. By partitioning the KV cache into fixed‑size blocks and allowing those blocks to reside in non‑contiguous physical memory, PagedAttention enables flexible paged memory management for LLM serving, reducing the memory pressure associated with traditional contiguous KV storage [P1] [P2].",
+   "refused": false,
+   "citations": [
+    {
+     "id": "P1",
+     "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+     "section": "PagedAttention",
+     "page_start": 5,
+     "page_end": 5,
+     "quote": "To address the memory challenges in §3, we introduce PagedAttention, an attention algorithm inspired by the classic idea of paging [25] in operating systems. Unlike the traditional attention algorithms, PagedAttention allows storing continuous keys and values in non-contiguous memory space. Specifically, PagedAttention partitions the KV cache of each sequence into KV blocks. Each block contains the key and value vectors for a fixed number of tokens,1 which we denote as KV 1 In Transformer, each token has a set of key and value vectors across layers and attention heads within a layer. All the key and value vectors can be managed together within a single KV block, or the key and value vectors at different heads and layers can each have a separate block and be managed in separate block tables. The two designs have no performance difference and we choose the second one for easy implementation. forth Query vector years ago our fathers brought forth Four score and seven Key and value vectors Block 1 Block 2 Block 0 Figure 5. Illustration of the PagedAttention algorithm, where the attention key and values vectors are stored as non-contiguous blocks in the memory. block size (𝐵). Denote the key block 𝐾𝑗 = (𝑘(𝑗−1)𝐵+1, . . . , 𝑘𝑗𝐵) and value block 𝑉𝑗 = (𝑣(𝑗−1)𝐵+1, . . . , 𝑣𝑗𝐵). The attention computation in Eq. 4 can be transformed into the following blockwise computation: 𝐴𝑖𝑗 = exp(𝑞 ⊤ 𝑖 𝐾𝑗 / √ 𝑑) Í⌈𝑖/𝐵⌉ 𝑡=1 exp(𝑞 ⊤ 𝑖 𝐾𝑡 1/ √ 𝑑) , 𝑜𝑖 = ⌈ ∑︁ 𝑖/𝐵⌉ 𝑗=1 𝑉𝑗𝐴 ⊤ 𝑖𝑗, (4) where 𝐴𝑖𝑗 = (𝑎𝑖,(𝑗−1)𝐵+1, . . . , 𝑎𝑖,𝑗𝐵) is the row vector of attention score on 𝑗-th KV block. During the attention computation, the PagedAttention kernel identifies and fetches different KV blocks separately.",
+     "url": "https://arxiv.org/pdf/2309.06180v1#page=5"
+    },
+    {
+     "id": "P2",
+     "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+     "section": "PagedAttention",
+     "page_start": 5,
+     "page_end": 5,
+     "quote": ". . . , 𝑎𝑖,𝑗𝐵) is the row vector of attention score on 𝑗-th KV block. During the attention computation, the PagedAttention kernel identifies and fetches different KV blocks separately. We show an example of PagedAttention in Fig. 5: The key and value vectors are spread across three blocks, and the three blocks are not contiguous on the physical memory. At each time, the kernel multiplies the query vector 𝑞𝑖 of the query token (“forth”) and the key vectors 𝐾𝑗 in a block (e.g., key vectors of “Four score and seven” for block 0) to compute the attention score𝐴𝑖𝑗, and later multiplies𝐴𝑖𝑗 with the value vectors 𝑉𝑗 in a block to derive the final attention output 𝑜𝑖 . In summary, the PagedAttention algorithm allows the KV blocks to be stored in non-contiguous physical memory, which enables more flexible paged memory management in vLLM.",
+     "url": "https://arxiv.org/pdf/2309.06180v1#page=5"
+    }
+   ],
+   "closest": [],
+   "trace": {
+    "ms": {
+     "retrieve": 408.5,
+     "rerank": 2303.5,
+     "generate": 681.7
+    },
+    "retried": false,
+    "input_tokens": 1249,
+    "output_tokens": 269,
+    "provider": "groq:openai/gpt-oss-120b",
+    "query": "What problem does PagedAttention solve when serving language models?",
+    "queries": [
+     "What problem does PagedAttention solve when serving language models?"
+    ],
+    "passages": [
+     {
+      "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "arxiv_id": "2309.06180",
+      "page_end": 5,
+      "section": "PagedAttention",
+      "page_start": 5,
+      "vector_rank": 5,
+      "fulltext_rank": null,
+      "similarity": 0.756354414115978,
+      "rerank_score": 5.020513534545898,
+      "kept": true,
+      "preview": "To address the memory challenges in §3, we introduce PagedAttention, an attention algorithm inspired by the classic idea of paging [25] in operating systems. Unlike the traditional attention algorithm"
+     },
+     {
+      "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "arxiv_id": "2309.06180",
+      "page_end": 5,
+      "section": "PagedAttention",
+      "page_start": 5,
+      "vector_rank": 2,
+      "fulltext_rank": null,
+      "similarity": 0.7817255854606628,
+      "rerank_score": 4.901498317718506,
+      "kept": true,
+      "preview": ". . . , 𝑎𝑖,𝑗𝐵) is the row vector of attention score on 𝑗-th KV block. During the attention computation, the PagedAttention kernel identifies and fetches different KV blocks separately. We show an exam"
+     },
+     {
+      "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "arxiv_id": "2309.06180",
+      "page_end": 2,
+      "section": "Background",
+      "page_start": 2,
+      "vector_rank": 1,
+      "fulltext_rank": null,
+      "similarity": 0.7854802352762559,
+      "rerank_score": 4.166279315948486,
+      "kept": true,
+      "preview": "In this section, we describe the generation and serving procedures of typical LLMs and the iteration-level scheduling used in LLM serving."
+     },
+     {
+      "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "arxiv_id": "2309.06180",
+      "page_end": 12,
+      "section": "Ablation Studies",
+      "page_start": 12,
+      "vector_rank": 4,
+      "fulltext_rank": null,
+      "similarity": 0.7642932393725671,
+      "rerank_score": 3.894305944442749,
+      "kept": true,
+      "preview": "In this section, we study various aspects of vLLM and evaluate the design choices we make with ablation experiments."
+     },
+     {
+      "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "arxiv_id": "2309.06180",
+      "page_end": 14,
+      "section": "Acknowledgement",
+      "page_start": 14,
+      "vector_rank": 3,
+      "fulltext_rank": null,
+      "similarity": 0.7654281854629517,
+      "rerank_score": 3.875916004180908,
+      "kept": true,
+      "preview": "We would like to thank Xiaoxuan Liu, Zhifeng Chen, Yanping Huang, anonymous SOSP reviewers, and our shepherd, Lidong Zhou, for their insightful feedback. This research is partly supported by gifts fro"
+     },
+     {
+      "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "arxiv_id": "2309.06180",
+      "page_end": 13,
+      "section": "Related Work",
+      "page_start": 13,
+      "vector_rank": 11,
+      "fulltext_rank": 8,
+      "similarity": 0.7346986374079382,
+      "rerank_score": 3.84964919090271,
+      "kept": false,
+      "preview": "General model serving systems. Model serving has been an active area of research in recent years, with numerous systems proposed to tackle diverse aspects of deep learning model deployment. Clipper [1"
+     },
+     {
+      "title": "Efficient Memory Management for Large Language Model Serving with PagedAttention",
+      "arxiv_id": "2309.06180",
+      "page_end": 5,
+      "section": "Method",
+      "page_start": 5,
+      "vector_rank": 6,
+      "fulltext_rank": null,
+      "similarity": 0.7539709659797542,
+      "rerank_score": 3.636241912841797,
+      "kept": false,
+      "preview": "In this work, we develop a new attention algorithm, PagedAttention, and build an LLM serving engine, vLLM, to tackle the challenges outlined in §3. The architecture of vLLM is shown in Fig. 4. vLLM ad"
+     },
+     {
+      "title": "BitNet: Scaling 1-bit Transformers for Large Language Models",
+      "arxiv_id": "2310.11453",
+      "page_end": 2,
+      "section": "Introduction",
+      "page_start": 2,
+      "vector_rank": null,
+      "fulltext_rank": 1,
+      "similarity": 0.5806089812698659,
+      "rerank_score": -2.699341297149658,
+      "kept": false,
+      "preview": "is unknown whether quantization-aware training follows the scaling law of neural language models. In this work, we focus on binarization (i.e., 1-bit), which is the extreme case of quantization, appli"
+     },
+     {
+      "title": "BitNet: Scaling 1-bit Transformers for Large Language Models",
+      "arxiv_id": "2310.11453",
+      "page_end": 2,
+      "section": "Introduction",
+      "page_start": 2,
+      "vector_rank": null,
+      "fulltext_rank": 2,
+      "similarity": 0.6134090423583984,
+      "rerank_score": -5.9322052001953125,
+      "kept": false,
+      "preview": "The rapid growth of large language models [BMR+20, Ope23, CND+22, ADF+23, TLI+23, TMS+23] has led to significant improvements in various tasks. However, it is expensive to host large language models d"
+     },
+     {
+      "title": "The Power of Scale for Parameter-Efficient Prompt Tuning",
+      "arxiv_id": "2104.08691",
+      "page_end": 1,
+      "section": "Introduction",
+      "page_start": 1,
+      "vector_rank": null,
+      "fulltext_rank": 3,
+      "similarity": 0.6596954661516987,
+      "rerank_score": -6.4892048835754395,
+      "kept": false,
+      "preview": "With the wide success of pre-trained large language models, a range of techniques has arisen to adapt these general-purpose models to downstream tasks. ELMo (Peters et al., 2018) proposed freezing the"
+     },
+     {
+      "title": "A Survey on Efficient Inference for Large Language Models",
+      "arxiv_id": "2404.14294",
+      "page_end": 20,
+      "section": "Knowledge Distillation",
+      "page_start": 19,
+      "vector_rank": null,
+      "fulltext_rank": 4,
+      "similarity": 0.6319204757189896,
+      "rerank_score": -6.617734432220459,
+      "kept": false,
+      "preview": "both the teacher and student models, training these task-specific filters, and subsequently freezing the teacher model’s filters while training the student filters to align their output features with "
+     },
+     {
+      "title": "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter",
+      "arxiv_id": "1910.01108",
+      "page_end": 2,
+      "section": "Introduction",
+      "page_start": 1,
+      "vector_rank": null,
+      "fulltext_rank": 5,
+      "similarity": 0.6398986577987671,
+      "rerank_score": -7.213254928588867,
+      "kept": false,
+      "preview": "Figure 1: Parameter counts of several recently released pretrained language models. The last two years have seen the rise of Transfer Learning approaches in Natural Language Processing (NLP) with larg"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "question": "What is the boiling point of tungsten?",
+  "result": {
+   "answer": "The selected papers do not answer this question.",
+   "refused": true,
+   "citations": [],
+   "closest": [
+    {
+     "id": "P1",
+     "title": "The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks",
+     "section": "Learning Rate",
+     "page_start": 31,
+     "page_end": 31,
+     "quote": "eventually reach higher absolute levels of validation accuracy (71.7%, a 6.5 percentage point increase, vs. 70.9%, a 3.3 percentage point increase). However, learning rate 0.0002 shows the highest proportional decrease in early-stopping times: 4.8x (when pruned to 8.8% of the original network size). For Conv-4, we select learning rate 0.0003, which has among the highest initial validation accuracy, maintains high validation accuracy and fast early-stopping times when pruned by among the most, and balances improvements in validation accuracy (3.7 percentage point improvement to 78.6% when 5.4% of weights remain) and improvements in early-stopping time (4.27x when 11.1% of weights remain). Other learning rates reach higher validation accuracy (0.0004—3.6 percentage point improvement to 79.1% accuracy when 5.4% of weights remain) or show better improvements in early-stopping times (0.0002—5.1x faster when 9.2% of weights remain) but not both. For Conv-6, we also select learning rate 0.0003 for similar reasons to those provided for Conv-4. Validation accuracy improves by 2.4 percentage points to 81.5% when 9.31% of weights remain and early-stopping times improve by 2.61x when pruned to 11.9%. Learning rate 0.0004 reaches high final validation accuracy (81.9%, an increase of 2.7 percentage points, when 15.2% of weights remain) but with smaller improvements in early-stopping times, and learning rate 0.0002 shows greater improvements in early-stopping times (6.26x when 19.7% of weights remain) but reaches lower overall validation accuracy. We note that, across nearly all combinations of learning rates, the lottery ticket pattern—where",
+     "url": "https://arxiv.org/pdf/1803.03635v5#page=31"
+    },
+    {
+     "id": "P2",
+     "title": "SpinQuant: LLM quantization with learned rotations",
+     "section": "Main Results",
+     "page_start": 7,
+     "page_end": 7,
+     "quote": "using SpinQuantno had is a viable solution, and adding additional online Hadamard rotation yields marginal benefit. In contrast, when activations are quantized to 4 bits, the accuracy drops significantly and most previous methods fail to produce meaningful results. SpinQuantno had bridge the gap by up to 20 points. In 4-4-4 quantized LLaMA-2 models, SpinQuantno had significantly surpasses LLM-QAT (Liu et al., 2023c), by 11.1 points on 7B model and outperforms SmoothQuant (Xiao et al., 2023) by 20.2 on the 13B model, thereby reducing the gap to the corresponding full-precision network from 22.0 / 27.8 points to 10.9 / 7.6 points respectively. Still, the gap to the full-precision network is non-negligible. In this scenario, SpinQuanthad can further improve the accuracy by more than 5 points and close the gap to the respective FP network to 2-4 points. In 4-4-4 quantized LLaMA-2 7B/13B/70B models, SpinQuanthad leaves only a 2.9/1.4/1.7 accuracy gap to the corresponding full-precision network, significantly surpassing the previous SoTA methods by 19.1/16.4/15.3 points, respectively. In addition, compared to the state-of-the-art weight-only quantization methods, OmniQuant (Shao et al., 2023), AWQ (Lin et al., 2023) and QuIP# (Tseng et al., 2024), SpinQuant achieves similar evaluation perplexity on Wiki dataset with 4-bit weights and 8-bit activations, and without using advance vector quantization technique. These results show SpinQuant is suitable for various",
+     "url": "https://arxiv.org/pdf/2405.16406v4#page=7"
+    },
+    {
+     "id": "P3",
+     "title": "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale",
+     "section": "Background",
+     "page_start": 3,
+     "page_end": 4,
+     "quote": "For example, for ReLU outputs, in absmax quantization all values in [−127, 0) go unused, whereas in zeropoint quantization the full [−127, 127] range is used. Zeropoint quantization is given by the following equations: ndxf16 = 2 · 127 max ij (X ij f16) − min ij (X ij f16) (1) zpxi16 = \u0004 Xf16 · min ij (X ij f16) \u0007 (2) Xi8 = \u0004 ndxf16Xf16\u0007 (3) To use zeropoint quantization in an operation we feed both the tensor Xi8 and the zeropoint zpxi16 into a special instruction4 which adds zpxi16 to each element of Xi8 before performing a 16-bit integer operation. For example, to multiply two zeropoint quantized numbers Ai8 and Bi8 along with their zeropoints zpai16 and zpbi16 we calculate: Ci32 = multiplyi16(Azpai16 , Bzpbi16 ) = (Ai8 + zpai16 )(Bi8 + zpbi16 ) (4) where unrolling is required if the instruction multiplyi16 is not available such as on GPUs or TPUs: Ci32 = Ai8Bi8 + Ai8zpbi16 + Bi8zpai16 + zpai16 zpbi16 , (5) where Ai8Bi8 is computed with Int8 precision while the rest is computed in Int16/32 precision. As such, zeropoint quantization can be slow if the multiplyi16 instruction is not available. In both cases, the outputs are accumulated as a 32-bit integer Ci32. To dequantize Ci32, we divide by the scaling constants ndaf16 and ndbf16 .",
+     "url": "https://arxiv.org/pdf/2208.07339v2#page=3"
+    }
+   ],
+   "trace": {
+    "ms": {
+     "retrieve": 107.4,
+     "rerank": 2502.6,
+     "rewrite": 702.3
+    },
+    "retried": true,
+    "input_tokens": 111,
+    "output_tokens": 117,
+    "provider": "groq:openai/gpt-oss-120b",
+    "query": "What is the boiling point of tungsten?",
+    "queries": [
+     "What is the boiling point of tungsten?"
+    ],
+    "passages": [
+     {
+      "title": "The Lottery Ticket Hypothesis: Finding Sparse, Trainable Neural Networks",
+      "arxiv_id": "1803.03635",
+      "page_end": 31,
+      "section": "Learning Rate",
+      "page_start": 31,
+      "vector_rank": null,
+      "fulltext_rank": 4,
+      "similarity": 0.42005356669745253,
+      "rerank_score": -11.082844734191895,
+      "kept": true,
+      "preview": "eventually reach higher absolute levels of validation accuracy (71.7%, a 6.5 percentage point increase, vs. 70.9%, a 3.3 percentage point increase). However, learning rate 0.0002 shows the highest pro"
+     },
+     {
+      "title": "SpinQuant: LLM quantization with learned rotations",
+      "arxiv_id": "2405.16406",
+      "page_end": 7,
+      "section": "Main Results",
+      "page_start": 7,
+      "vector_rank": null,
+      "fulltext_rank": 1,
+      "similarity": 0.4955136327598584,
+      "rerank_score": -11.149494171142578,
+      "kept": true,
+      "preview": "using SpinQuantno had is a viable solution, and adding additional online Hadamard rotation yields marginal benefit. In contrast, when activations are quantized to 4 bits, the accuracy drops significan"
+     },
+     {
+      "title": "LLM.int8(): 8-bit Matrix Multiplication for Transformers at Scale",
+      "arxiv_id": "2208.07339",
+      "page_end": 4,
+      "section": "Background",
+      "page_start": 3,
+      "vector_rank": 1,
+      "fulltext_rank": null,
+      "similarity": 0.5554485486581492,
+      "rerank_score": -11.155186653137207,
+      "kept": true,
+      "preview": "For example, for ReLU outputs, in absmax quantization all values in [−127, 0) go unused, whereas in zeropoint quantization the full [−127, 127] range is used. Zeropoint quantization is given by the fo"
+     },
+     {
+      "title": "A Survey of Quantization Methods for Efficient Neural Network Inference",
+      "arxiv_id": "2103.13630",
+      "page_end": 13,
+      "section": "Introduction",
+      "page_start": 12,
+      "vector_rank": null,
+      "fulltext_rank": 6,
+      "similarity": 0.462617919963066,
+      "rerank_score": -11.171454429626465,
+      "kept": true,
+      "preview": "model, simulated quantization (aka fake quantization) and integer-only quantization (aka fixed-point quantization). In simulated quantization, the quantized model parameters are stored in low-precisio"
+     },
+     {
+      "title": "Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference",
+      "arxiv_id": "1712.05877",
+      "page_end": 5,
+      "section": "Training with simulated quantization",
+      "page_start": 5,
+      "vector_rank": null,
+      "fulltext_rank": 5,
+      "similarity": 0.45417709238920456,
+      "rerank_score": -11.185343742370605,
+      "kept": true,
+      "preview": "A common approach to training quantized networks is to train in floating point and then quantize the resulting weights (sometimes with additional post-quantization training for fine-tuning). We found "
+     },
+     {
+      "title": "Fast Inference from Transformers via Speculative Decoding",
+      "arxiv_id": "2211.17192",
+      "page_end": 13,
+      "section": "Lenience",
+      "page_start": 12,
+      "vector_rank": 4,
+      "fulltext_rank": null,
+      "similarity": 0.5382750194750734,
+      "rerank_score": -11.209095001220703,
+      "kept": false,
+      "preview": ", q(x)). Table 5 shows α values for different values of l when Mp is T5-XXL (11B) and Mq is T5-small (77M). With c = 0.015, using lenience values of 1, 0.5, 0.3, and 0.1 (meaning that no token can be "
+     },
+     {
+      "title": "Quantization and Training of Neural Networks for Efficient Integer-Arithmetic-Only Inference",
+      "arxiv_id": "1712.05877",
+      "page_end": 3,
+      "section": "Quantization scheme",
+      "page_start": 3,
+      "vector_rank": 2,
+      "fulltext_rank": null,
+      "similarity": 0.5448799891734123,
+      "rerank_score": -11.240657806396484,
+      "kept": false,
+      "preview": "array; separate arrays use separate quantization parameters. For 8-bit quantization, q is quantized as an 8-bit integer (for B-bit quantization, q is quantized as an B-bit integer). Some arrays, typic"
+     },
+     {
+      "title": "SpinQuant: LLM quantization with learned rotations",
+      "arxiv_id": "2405.16406",
+      "page_end": 18,
+      "section": "Latency Measurement On Gpu",
+      "page_start": 18,
+      "vector_rank": 3,
+      "fulltext_rank": null,
+      "similarity": 0.5413699311426263,
+      "rerank_score": -11.241693496704102,
+      "kept": false,
+      "preview": "✓ 62.1 ±0.6 6.0 64.0 ±0.4 5.9 4-4-4 ✗ ✗ ✓ ✗ 61.4 ±0.5 6.2 63.7 ±0.4 6.0 4-4-4 ✓ ✗ ✓ ✗ 61.5 ±0.6 6.2 63.7 ±0.3 5.9 4-4-4 ✓ ✓ ✓ ✗ 61.5 ±0.3 6.2 63.7 ±0.2 5.9 Table 13: Ablation study on calibration data"
+     },
+     {
+      "title": "I-BERT: Integer-only BERT Quantization",
+      "arxiv_id": "2101.01321",
+      "page_end": 5,
+      "section": "Polynomial Approximation of Non-linear",
+      "page_start": 4,
+      "vector_rank": null,
+      "fulltext_rank": 2,
+      "similarity": 0.46766570017729403,
+      "rerank_score": -11.285033226013184,
+      "kept": false,
+      "preview": "Functions There is a large body of work on approximating a function with a polynomial (Stewart, 1996). We use a class of interpolating polynomials, where we are given the function value for a set of n"
+     },
+     {
+      "title": "A Survey on Efficient Inference for Large Language Models",
+      "arxiv_id": "2404.14294",
+      "page_end": 7,
+      "section": "Rice: Fried Rice,",
+      "page_start": 6,
+      "vector_rank": null,
+      "fulltext_rank": 3,
+      "similarity": 0.4763890334715577,
+      "rerank_score": -11.290223121643066,
+      "kept": false,
+      "preview": "Yangzhou Fried Rice, and other rice-based dishes … … (a) The skeleton stage (b) The point-expanding stage Fig. 6. Demonstration of the inference process of SoT. overhead brought by the extra prompt (i"
+     },
+     {
+      "title": "Fast Transformer Decoding: One Write-Head is All You Need",
+      "arxiv_id": "1911.02150",
+      "page_end": 2,
+      "section": "Dot-Product Attention",
+      "page_start": 1,
+      "vector_rank": 5,
+      "fulltext_rank": null,
+      "similarity": 0.5370593391096198,
+      "rerank_score": -11.31942367553711,
+      "kept": false,
+      "preview": "The following code describes a common formulation, where the weights are computed as the softmax of the dot-products of the query with the different keys. d e f Do tP r oduc tAttention (q , K, V) : \" "
+     },
+     {
+      "title": "QLoRA: Efficient Finetuning of Quantized LLMs",
+      "arxiv_id": "2305.14314",
+      "page_end": 12,
+      "section": "Qualitative Analysis of Example Generations",
+      "page_start": 11,
+      "vector_rank": 6,
+      "fulltext_rank": null,
+      "similarity": 0.5368822260954659,
+      "rerank_score": -11.381402969360352,
+      "kept": false,
+      "preview": "Al Jolson is credited with popularizing the song ‘I’ll Keep the Lovelight Burning,’ and he was born in the year 1886. Guanaco generates the wrong popularizer and the wrong birthday (though the birthda"
+     }
+    ]
+   }
+  }
+ }
+]
