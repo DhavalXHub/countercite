@@ -241,6 +241,9 @@ class MockLLM:
             return re.split(r"(?<=[.!?]) ", text)[0][:200]
 
         reply: dict
+        if '"gaps"' in system:
+            items = [{"text": first(text), "cites": [pid]} for pid, text in passages[:3]]
+            return LLMResult(json.dumps({"gaps": items}), "mock", len(prompt.split()), 0)
         if '"pairs"' in system:
             papers: dict[str, tuple] = {}
             tagged = r'<passage id="(P\d+)" paper="([^"]*)"[^>]*>\n(.*?)\n</passage>'

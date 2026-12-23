@@ -8,12 +8,12 @@ MAX_PAGES = 80
 MAX_SECONDS = 60
 
 
-def extract_pages(data: bytes) -> list[str]:
+def extract_pages(data: bytes, max_pages: int = MAX_PAGES) -> list[str]:
     deadline = time.monotonic() + MAX_SECONDS
     document = pdfium.PdfDocument(data)
     try:
-        if len(document) > MAX_PAGES:
-            raise ValueError(f"more than {MAX_PAGES} pages")
+        if len(document) > max_pages:
+            raise ValueError(f"more than {max_pages} pages")
         pages = []
         for page in document:
             if time.monotonic() > deadline:

@@ -26,9 +26,11 @@ export function Passage({ citation, active }: { citation: Citation; active?: boo
             {whole ? "Show less" : "Show the whole passage"}
           </button>
         )}
-        <Link href={safeUrl(citation.url)} isExternalLink>
-          Open the PDF at page {citation.page_start}
-        </Link>
+        {safeUrl(citation.url) ? (
+          <Link href={citation.url} isExternalLink>Open the PDF at page {citation.page_start}</Link>
+        ) : (
+          <Text type="supporting" color="secondary">From your uploaded file, which is not kept.</Text>
+        )}
       </VStack>
     </article>
   );

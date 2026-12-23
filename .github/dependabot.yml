@@ -4,6 +4,8 @@ updates:
     directory: /
     schedule: {interval: weekly}
     cooldown: {default-days: 7}
+    ignore:
+      - {dependency-name: tokenizers, update-types: ["version-update:semver-major"]}  # new API
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}
@@ -12,3 +14,5 @@ updates:
     directory: /web
     schedule: {interval: weekly}
     cooldown: {default-days: 7}
+    ignore:
+      - {dependency-name: typescript, update-types: ["version-update:semver-major"]}

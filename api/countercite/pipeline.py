@@ -193,8 +193,14 @@ def _safe(text: str) -> str:
     return text.replace("<", "‹").replace(">", "›").replace('"', "'")
 
 
+def pdf_url(arxiv_id: str, version: int, page: int | None = None) -> str:
+    """Link to the PDF on arXiv. Uploaded files are not kept, so they have none."""
+    if arxiv_id.startswith("upload-"):
+        return ""
+    return f"https://arxiv.org/pdf/{arxiv_id}v{version}" + (f"#page={page}" if page else "")
+
+
 def _citation(pid: str, passage: dict) -> dict:
-    url = f"https://arxiv.org/pdf/{passage['arxiv_id']}v{passage['version']}"
     return {
         "id": pid,
         "title": passage["title"],
@@ -202,7 +208,7 @@ def _citation(pid: str, passage: dict) -> dict:
         "page_start": passage["page_start"],
         "page_end": passage["page_end"],
         "quote": passage["text"],
-        "url": f"{url}#page={passage['page_start']}",
+        "url": pdf_url(passage["arxiv_id"], passage["version"], passage["page_start"]),
     }
 
 

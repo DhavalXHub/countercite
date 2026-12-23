@@ -24,3 +24,12 @@
 | 12 | Roles | Guest, user A, user B and admin are tested against every endpoint; A cannot read or change B's data; only admin changes the shared library or turns live AI off; daily limits are enforced by the server. |
 
 Features 13 to 16 (gap finder, table and figure search, weekly update, PDF upload) start only after all the above pass.
+
+## After the must-haves
+
+| Feature | Accepted when | Test |
+|---|---|---|
+| 13 Research gaps | Every listed gap cites a given passage | `tests/test_features.py` |
+| 14 Figure and table captions | A caption is found with a link to its page; mentions are not captions | `tests/test_features.py` |
+| 15 Weekly library update | Adds only new papers, never past the cap | `tests/test_features.py` |
+| 16 PDF upload | Signed in only, limits and type checked, private, gone after 24 hours | `tests/test_features.py`, `web/e2e/app.spec.ts` |

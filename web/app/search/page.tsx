@@ -11,6 +11,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useState } from "react";
+import { Captions, type Caption } from "@/components/captions";
 import { api, safeUrl } from "@/lib/api";
 
 type Item = {
@@ -30,6 +31,7 @@ export default function Search() {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState({ year_from: "", year_to: "", author: "", topic: "" });
   const [result, setResult] = useState<Result | null>(null);
+  const [captions, setCaptions] = useState<Caption[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [added, setAdded] = useState<Record<string, number | "busy">>({});
@@ -38,6 +40,7 @@ export default function Search() {
     if (query.trim().length < 2) return;
     setBusy(true);
     setError("");
+    setCaptions(null);
     const body: Record<string, unknown> = { query: query.trim(), page };
     if (filters.year_from) body.year_from = Number(filters.year_from);
     if (filters.year_to) body.year_to = Number(filters.year_to);
@@ -64,6 +67,19 @@ export default function Search() {
     }
   }
 
+  async function findCaptions() {
+    setBusy(true);
+    setError("");
+    setResult(null);
+    try {
+      setCaptions((await api<{ captions: Caption[] }>("/api/captions", { query: query.trim() })).captions);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   const field = (name: keyof typeof filters, label: string) => (
     <TextInput label={label} value={filters[name]} onChange={(v) => setFilters((f) => ({ ...f, [name]: v }))} />
   );
@@ -82,7 +98,10 @@ export default function Search() {
               {field("author", "Author")}
               {field("topic", "Topic, such as cs.LG")}
             </div>
-            <HStack><Button label="Search" type="submit" variant="primary" isLoading={busy} isDisabled={query.trim().length < 2} /></HStack>
+            <HStack gap={2} wrap="wrap">
+              <Button label="Search" type="submit" variant="primary" isLoading={busy} isDisabled={query.trim().length < 2} />
+              <Button label="Search figure and table captions" isDisabled={busy || query.trim().length < 2} onClick={findCaptions} />
+            </HStack>
           </VStack>
         </form>
 
@@ -95,6 +114,7 @@ export default function Search() {
           <Banner status="warning" title={`${result.failed_sources.join(" and ")} did not respond`} description="These results may be incomplete." />
         ) : null}
         {busy && <VStack gap={3}>{[0, 1, 2].map((n) => <Skeleton key={n} height={120} index={n} />)}</VStack>}
+        {!busy && captions && <Captions items={captions} />}
         {!busy && result?.total === 0 && <EmptyState title="Nothing matched" description="Try other words or remove a filter." />}
 
         {!busy && result?.items.map((item, i) => (

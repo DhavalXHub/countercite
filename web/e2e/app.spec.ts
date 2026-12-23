@@ -12,6 +12,28 @@ async function signIn(context: BrowserContext, name: "alice" | "admin") {
   ]);
 }
 
+/** A one-page PDF with the given line repeated, enough text to be accepted. */
+function smallPdf(line: string) {
+  const stream = `BT /F1 10 Tf 14 TL 40 760 Td ${Array(12).fill(`(${line}) Tj`).join(" T* ")} ET`;
+  const objects = [
+    "<< /Type /Catalog /Pages 2 0 R >>",
+    "<< /Type /Pages /Kids [5 0 R] /Count 1 >>",
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+    "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R >> >> /Contents 4 0 R >>",
+  ];
+  let out = "%PDF-1.4\n";
+  const offsets = objects.map((object, i) => {
+    const at = out.length;
+    out += `${i + 1} 0 obj\n${object}\nendobj\n`;
+    return String(at).padStart(10, "0");
+  });
+  const xref = out.length;
+  out += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((o) => `${o} 00000 n \n`).join("")}`;
+  out += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return Buffer.from(out, "latin1");
+}
+
 /** Load a page and wait until it can respond to typing. */
 async function open(page: Page, path: string) {
   await page.goto(path);
@@ -64,6 +86,8 @@ test("compare two papers and export", async ({ page }) => {
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Download CSV" }).click();
   expect((await download).suggestedFilename()).toBe("comparison.csv");
+  await page.getByRole("button", { name: "Find open problems in these papers" }).click();
+  await expect(page.getByRole("heading", { name: "Open problems the papers state" })).toBeVisible();
 });
 
 test("contradictions show both sides and no winner", async ({ page }) => {
@@ -100,6 +124,16 @@ test("a signed-in user adds a paper, keeps a chat and deletes the account", asyn
 
   const admin = await page.request.get("/api/admin/usage");
   expect(admin.status()).toBe(403);
+
+  await page.goto("/library");
+  await page.getByText("Ask about your own PDF").click();
+  await page.locator('input[type="file"]').setInputFiles({
+    name: "notes.pdf",
+    mimeType: "application/pdf",
+    buffer: smallPdf("Our own method freezes every layer except the last one of the network."),
+  });
+  await page.getByRole("button", { name: "Upload", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "notes.pdf" })).toBeVisible();
 
   await open(page, "/account");
   await expect(page.getByText("What does the student model learn from?")).toBeVisible();

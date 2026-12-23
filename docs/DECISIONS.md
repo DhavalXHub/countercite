@@ -25,3 +25,6 @@
 - **Impeccable is used as written guidance only**, read from an inspected copy; its launcher program and hooks are not run.
 - **Astryx CLI audit warnings (4, `domutils` via `linkedom`) are accepted**: it is a development tool that is not shipped.
 - Deployment: Vercel Services (beta, available on Hobby per docs dated 2026-12-16): Next.js in web/, FastAPI in api/, models downloaded at build into the bundle. Rehearsed locally from a clean copy; not yet run on Vercel.
+- Figure and table search (feature 14) searches captions only. Rebuilding table cells as Markdown from PDF text was not reliable for borderless academic tables, so tables and charts are not read, and the page says so.
+- Uploads are sent as the raw PDF body (no multipart dependency), capped at 4 MB and 40 pages. The file is not stored. Expired text is deleted at the next request after 24 hours, and questions that used an upload are not saved as chats.
+- Weekly library update: at most 3 papers a run and 150 in total; off until the LIBRARY_DATABASE_URL secret exists.
