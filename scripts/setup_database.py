@@ -70,9 +70,9 @@ def copy_library(source_url: str, target_url: str) -> int:
                 for block in reading:
                     writing.write(block)
             target.execute(
-                sql.SQL(
-                    "select setval(pg_get_serial_sequence({}, 'id'), max(id)) from {}"
-                ).format(sql.Literal(table), sql.Identifier(table))
+                sql.SQL("select setval(pg_get_serial_sequence({}, 'id'), max(id)) from {}").format(
+                    sql.Literal(table), sql.Identifier(table)
+                )
             )
         return target.execute(count).fetchone()[0]
 
