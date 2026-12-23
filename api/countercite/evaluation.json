@@ -1,0 +1,60 @@
+{
+ "date": "2026-12-23",
+ "columns": [
+  "Version",
+  "Recall@5",
+  "Recall@5, single-fact",
+  "MRR",
+  "Citation accuracy",
+  "Correct refusals",
+  "Wrong refusals",
+  "p95 latency"
+ ],
+ "rows": [
+  [
+   "A. Vector only",
+   "0.85",
+   "0.94",
+   "0.61",
+   "not measured",
+   "5 of 7",
+   "0 of 26",
+   "18 ms"
+  ],
+  [
+   "B. A + full-text search",
+   "0.71",
+   "0.65",
+   "0.64",
+   "not measured",
+   "5 of 7",
+   "0 of 26",
+   "71 ms"
+  ],
+  [
+   "C. B + reranking",
+   "0.85",
+   "0.88",
+   "0.74",
+   "not measured",
+   "7 of 7",
+   "0 of 26",
+   "1954 ms"
+  ],
+  [
+   "D. C + rewriting and retry",
+   "not measured",
+   "not measured",
+   "not measured",
+   "not measured",
+   "not measured",
+   "not measured",
+   "not measured"
+  ]
+ ],
+ "note": "33 held-out questions over 3475 passages from the preloaded library. All questions and expected sources are ai_drafted: no person has checked them yet. Refusals are from the evidence threshold alone, without a model. Rewriting, comparison splitting, follow-up resolution and citation accuracy need a real model. Latency is retrieval on one Windows laptop, not the hosted site.",
+ "thresholds": {
+  "min_similarity": 0.671,
+  "min_rerank": -1.852
+ }
+}

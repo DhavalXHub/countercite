@@ -1,0 +1,748 @@
+[
+ {
+  "id": 1,
+  "a": {
+   "arxiv_id": "1803.03635",
+   "phrase": "randomly reinitialized",
+   "pages": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    9,
+    40
+   ]
+  },
+  "b": {
+   "arxiv_id": "1810.05270",
+   "phrase": "random",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    8,
+    9,
+    10,
+    11,
+    12,
+    17
+   ]
+  },
+  "label": "likely contradiction",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 2,
+  "a": {
+   "arxiv_id": "1803.03635",
+   "phrase": "winning ticket",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    36,
+    38,
+    39,
+    40
+   ]
+  },
+  "b": {
+   "arxiv_id": "1810.05270",
+   "phrase": "from scratch",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    12,
+    13,
+    17,
+    18,
+    19,
+    20,
+    21
+   ]
+  },
+  "label": "likely contradiction",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 3,
+  "a": {
+   "arxiv_id": "1803.03635",
+   "phrase": "initialization",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    24,
+    25,
+    27,
+    28,
+    29,
+    31,
+    32,
+    39,
+    40
+   ]
+  },
+  "b": {
+   "arxiv_id": "1810.05270",
+   "phrase": "inherited",
+   "pages": [
+    1,
+    3,
+    4,
+    5,
+    8
+   ]
+  },
+  "label": "likely contradiction",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 4,
+  "a": {
+   "arxiv_id": "1810.05270",
+   "phrase": "fine-tuning",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    8,
+    12,
+    13,
+    18,
+    19
+   ]
+  },
+  "b": {
+   "arxiv_id": "1510.00149",
+   "phrase": "retrain",
+   "pages": [
+    1,
+    2,
+    3
+   ]
+  },
+  "label": "likely contradiction",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 5,
+  "a": {
+   "arxiv_id": "1905.10650",
+   "phrase": "removed",
+   "pages": [
+    1,
+    2,
+    4,
+    5,
+    9
+   ]
+  },
+  "b": {
+   "arxiv_id": "1905.10650",
+   "phrase": "majority",
+   "pages": [
+    2,
+    4
+   ]
+  },
+  "label": "unclear",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 6,
+  "a": {
+   "arxiv_id": "2104.08691",
+   "phrase": "gap relative to model tuning",
+   "pages": [
+    2
+   ]
+  },
+  "b": {
+   "arxiv_id": "2110.07602",
+   "phrase": "comparable",
+   "pages": [
+    1,
+    2,
+    4,
+    5
+   ]
+  },
+  "label": "likely contradiction",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 7,
+  "a": {
+   "arxiv_id": "2106.09685",
+   "phrase": "fine-tuning",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    12,
+    13
+   ]
+  },
+  "b": {
+   "arxiv_id": "2101.00190",
+   "phrase": "comparable",
+   "pages": [
+    1,
+    2,
+    3,
+    6,
+    7,
+    8,
+    9
+   ]
+  },
+  "label": "different conditions",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 8,
+  "a": {
+   "arxiv_id": "2402.09353",
+   "phrase": "outperforms LoRA",
+   "pages": [
+    1,
+    2,
+    6,
+    7,
+    10,
+    22
+   ]
+  },
+  "b": {
+   "arxiv_id": "2106.09685",
+   "phrase": "outperforms",
+   "pages": [
+    7
+   ]
+  },
+  "label": "different conditions",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 9,
+  "a": {
+   "arxiv_id": "2306.00978",
+   "phrase": "outperforms",
+   "pages": [
+    1,
+    2,
+    4,
+    5,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  },
+  "b": {
+   "arxiv_id": "2210.17323",
+   "phrase": "accuracy",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    7,
+    8,
+    9,
+    10,
+    15,
+    16
+   ]
+  },
+  "label": "different conditions",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 10,
+  "a": {
+   "arxiv_id": "2401.06118",
+   "phrase": "outperforms",
+   "pages": [
+    2,
+    7,
+    8,
+    9
+   ]
+  },
+  "b": {
+   "arxiv_id": "2306.00978",
+   "phrase": "outperforms",
+   "pages": [
+    1,
+    2,
+    4,
+    5,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  },
+  "label": "different conditions",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 11,
+  "a": {
+   "arxiv_id": "2308.13137",
+   "phrase": "outperforms",
+   "pages": [
+    3,
+    5,
+    8,
+    9
+   ]
+  },
+  "b": {
+   "arxiv_id": "2306.00978",
+   "phrase": "outperforms",
+   "pages": [
+    1,
+    2,
+    4,
+    5,
+    7,
+    8,
+    9,
+    10,
+    11
+   ]
+  },
+  "label": "different conditions",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 12,
+  "a": {
+   "arxiv_id": "2305.14314",
+   "phrase": "NF4",
+   "pages": [
+    1,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "b": {
+   "arxiv_id": "2208.07339",
+   "phrase": "8-bit",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10
+   ]
+  },
+  "label": "different conditions",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 13,
+  "a": {
+   "arxiv_id": "2402.17764",
+   "phrase": "outperforms",
+   "pages": [
+    3,
+    4
+   ]
+  },
+  "b": {
+   "arxiv_id": "2210.17323",
+   "phrase": "3-bit",
+   "pages": [
+    6,
+    7,
+    8,
+    9,
+    10
+   ]
+  },
+  "label": "different conditions",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 14,
+  "a": {
+   "arxiv_id": "1910.01108",
+   "phrase": "40%",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "b": {
+   "arxiv_id": "1909.10351",
+   "phrase": "smaller",
+   "pages": [
+    1,
+    4,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "label": "different conditions",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 15,
+  "a": {
+   "arxiv_id": "1910.01108",
+   "phrase": "97%",
+   "pages": [
+    1,
+    2,
+    3,
+    5
+   ]
+  },
+  "b": {
+   "arxiv_id": "2004.02984",
+   "phrase": "accuracy",
+   "pages": [
+    1,
+    2,
+    5,
+    6,
+    7,
+    8,
+    12,
+    13
+   ]
+  },
+  "label": "different conditions",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 16,
+  "a": {
+   "arxiv_id": "2306.11695",
+   "phrase": "magnitude",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    9,
+    10,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23
+   ]
+  },
+  "b": {
+   "arxiv_id": "2301.00774",
+   "phrase": "magnitude",
+   "pages": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "label": "unclear",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 17,
+  "a": {
+   "arxiv_id": "2205.14135",
+   "phrase": "speed",
+   "pages": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  },
+  "b": {
+   "arxiv_id": "2307.08691",
+   "phrase": "faster",
+   "pages": [
+    2,
+    5,
+    9,
+    10,
+    11,
+    12
+   ]
+  },
+  "label": "different conditions",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 18,
+  "a": {
+   "arxiv_id": "2211.17192",
+   "phrase": "speedup",
+   "pages": [
+    5,
+    6,
+    7,
+    8
+   ]
+  },
+  "b": {
+   "arxiv_id": "2401.10774",
+   "phrase": "speedup",
+   "pages": [
+    1,
+    2,
+    5,
+    6,
+    7,
+    8,
+    9
+   ]
+  },
+  "label": "different conditions",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 19,
+  "a": {
+   "arxiv_id": "2306.14048",
+   "phrase": "KV cache",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    19,
+    20,
+    21,
+    22,
+    23,
+    25,
+    26,
+    27,
+    36,
+    37,
+    43
+   ]
+  },
+  "b": {
+   "arxiv_id": "2309.17453",
+   "phrase": "attention sink",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ]
+  },
+  "label": "unclear",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 20,
+  "a": {
+   "arxiv_id": "2305.13245",
+   "phrase": "multi-query",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  "b": {
+   "arxiv_id": "1911.02150",
+   "phrase": "multi-head",
+   "pages": [
+    1,
+    2,
+    5,
+    7,
+    8
+   ]
+  },
+  "label": "unclear",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 21,
+  "a": {
+   "arxiv_id": "2303.15647",
+   "phrase": "LoRA",
+   "pages": [
+    1,
+    2,
+    3,
+    6,
+    7,
+    8,
+    12,
+    13,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56
+   ]
+  },
+  "b": {
+   "arxiv_id": "2205.05638",
+   "phrase": "LoRA",
+   "pages": [
+    6,
+    7
+   ]
+  },
+  "label": "unclear",
+  "status": "ai_drafted"
+ },
+ {
+  "id": 22,
+  "a": {
+   "arxiv_id": "2310.08659",
+   "phrase": "quantization",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14
+   ]
+  },
+  "b": {
+   "arxiv_id": "2309.14717",
+   "phrase": "quantization",
+   "pages": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ]
+  },
+  "label": "unclear",
+  "status": "ai_drafted"
+ }
+]
