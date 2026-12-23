@@ -26,3 +26,18 @@ The dependency size was measured with `uv pip install --target DIR --python-plat
 ## Library ingest (2026-12-23)
 
 `python scripts/load_local.py`: 80 of 80 papers ready, 0 skipped or failed, 3475 chunks, database 35 MB (local Postgres).
+
+## Lighthouse and load, local production build (2026-12-23)
+
+`sh scripts/measure.sh` with the 80-paper library and the mock model, on the development laptop. Lighthouse 13, default mobile simulation. **Not yet measured on the hosted site.**
+
+| Page | Performance | Accessibility | Best practices | SEO |
+|---|---|---|---|---|
+| Ask | 97 | 100 | 100 | 100 |
+| Search | 100 | 100 | 100 | 100 |
+| Library | 99 | 100 | 100 | 100 |
+| Compare | 99 | 100 | 100 | 100 |
+
+The first run scored 63 to 88: compression was off (now on for everything except the answer stream), the paper lists rendered all 80 entries, and they loaded after the scripts (now rendered on the server, 20 a page).
+
+autocannon, 10 connections for 15 s: home page median 44 ms at about 210 requests/s; `/api/library` median 30 ms at about 320/s; `/api/health` median 8 ms at about 1160/s. No model calls are involved.

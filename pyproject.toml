@@ -13,6 +13,7 @@ dependencies = [
   "httpx",
   "pypdfium2",
   "defusedxml",
+  "psycopg-pool>=3.3.4",
 ]
 
 [dependency-groups]
@@ -28,6 +29,7 @@ dev = [
 
 [tool.uv]
 package = false
+exclude-newer = "7 days"  # wait before taking a newly published release
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

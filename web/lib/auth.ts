@@ -1,10 +1,10 @@
 import { betterAuth } from "better-auth";
-import { Pool } from "pg";
+import { pool } from "./db";
 
 // GitHub sign-in only: no passwords are created or stored. Sessions live in Postgres,
 // where the Python API looks them up itself on every protected request.
 export const auth = betterAuth({
-  database: new Pool({ connectionString: process.env.DATABASE_URL, max: 3 }),
+  database: pool,
   socialProviders: {
     github: {
       clientId: process.env.GITHUB_CLIENT_ID ?? "",

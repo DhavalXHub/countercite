@@ -135,4 +135,10 @@ test("unknown addresses get a 404 page and security headers are set", async ({ p
   expect(home.headers()["content-security-policy"]).toContain("script-src 'self' 'nonce-");
   expect(home.headers()["x-frame-options"]).toBe("DENY");
   expect(home.headers()["x-content-type-options"]).toBe("nosniff");
+  const script = (await home.text()).match(/\/_next\/static\/[^"]+\.js/)![0];
+  for (const url of ["/", script, "/api/auth/get-session"]) {
+    const headers = (await page.request.get(url)).headers();
+    expect(headers["x-content-type-options"], url).toBe("nosniff");
+    expect(headers["cross-origin-resource-policy"], url).toBe("same-origin");
+  }
 });
