@@ -1,0 +1,17 @@
+.env*
+.venv
+.git
+.github
+.claude
+MASTER_PROMPT.md
+data
+models
+eval
+tests
+scripts
+docs
+**/node_modules
+**/.next
+**/__pycache__
+web/e2e
+web/test-results

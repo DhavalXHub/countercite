@@ -21,9 +21,9 @@ library is loaded).
 
 | Version | Recall@5 | Recall@5, single-fact | MRR | Correct refusals | Wrong refusals | p95 latency |
 | --- | --- | --- | --- | --- | --- | --- |
-| A. Vector only | 0.85 | 0.94 | 0.61 | 5 of 7 | 0 of 26 | 18 ms |
-| B. A + full-text search | 0.71 | 0.65 | 0.64 | 5 of 7 | 0 of 26 | 71 ms |
-| C. B + reranking | 0.85 | 0.88 | 0.74 | 7 of 7 | 0 of 26 | 1954 ms |
+| A. Vector only | 0.85 | 0.94 | 0.61 | 5 of 7 | 0 of 26 | 14 ms |
+| B. A + full-text search | 0.79 | 0.76 | 0.61 | 5 of 7 | 0 of 26 | 46 ms |
+| C. B + reranking | 0.88 | 0.94 | 0.76 | 7 of 7 | 0 of 26 | 999 ms |
 | D. C + rewriting and retry | not measured | not measured | not measured | not measured | not measured | not measured |
 
 Citation accuracy and contradiction labels: not measured (they need a real model;
@@ -33,10 +33,14 @@ Windows laptop.
 ## What the numbers support, and what they do not
 
 - Reranking raises MRR (the right passage is nearer the top) and, on this set, refuses all
-  unanswerable questions. It costs about two seconds on this laptop.
-- Reranking does **not** raise held-out Recall@5 over plain vector search (0.85 both).
+  unanswerable questions. It costs about a second on this laptop and
+  4 to 5 seconds on the hosted single CPU (observed, not a p95).
+- Held-out Recall@5 for reranking (0.88) is about one question above plain vector search (0.85),
+  which is too small a difference to claim.
+- The reranker now sees 12 candidates, not 20: on the tuning half this halved its time, left
+  single-fact recall unchanged and cost about half a question of overall recall.
 - Full-text search helped Recall@5 on the tuning half (0.55 to 0.64) and hurt it on the
-  held-out half (0.85 to 0.71). With this few questions, one question moves recall by about
+  held-out half (0.85 to 0.71 at 20 candidates). With this few questions, one question moves recall by about
   0.03, and the two halves disagree. The setting stays on because decisions are made on the
   tuning half, where C (0.71) beat vector plus reranking without full-text (0.62). Revisit
   after the questions are checked.
@@ -44,7 +48,7 @@ Windows laptop.
 ## Failures
 
 From version C over all 68 questions. "Not retrieved" means no passage from the expected pages
-was among the 20 candidates; "ranked low" means it was a candidate but not in the final 5.
+was among the 20 candidates then used; "ranked low" means it was a candidate but not in the final 5.
 
 | Question | Stage | Cause |
 | --- | --- | --- |
