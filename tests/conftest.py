@@ -2,6 +2,7 @@ import os
 
 import pgserver
 import pytest
+from countercite import app as application
 from countercite import db
 
 
@@ -14,6 +15,22 @@ def database_url(tmp_path_factory):
     server = pgserver.get_server(tmp_path_factory.mktemp("pg"), cleanup_mode="delete")
     yield server.get_uri()
     server.cleanup()
+
+
+@pytest.fixture(autouse=True)
+def close_pools(monkeypatch):
+    """Each test builds its own app; close its connections so Postgres does not run out."""
+    opened = []
+
+    class Tracked(application.ConnectionPool):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            opened.append(self)
+
+    monkeypatch.setattr(application, "ConnectionPool", Tracked)
+    yield
+    for pool in opened:
+        pool.close()
 
 
 @pytest.fixture

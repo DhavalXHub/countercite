@@ -4,22 +4,34 @@ import hashlib
 import json
 import logging
 import os
+import time
 import uuid
 from collections.abc import Callable
-from contextlib import contextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 
 import httpx
+import psycopg
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse, StreamingResponse
+from pgvector.psycopg import register_vector
 from psycopg.types.json import Jsonb
+from psycopg_pool import ConnectionPool
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import arxiv, db, ingest, insights, llm, pipeline, search, security
+from . import arxiv, ingest, insights, llm, pipeline, search, security
 from .security import Settings, Viewer, require_admin, require_user
 
 log = logging.getLogger("countercite")
 MAX_OWN_PAPERS = 25
+MAX_BODY = 100_000
+ASK_PER_DAY = 100  # new questions per visitor, including ones that never reach a model
+HEADERS = {
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "no-referrer",
+    "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    "strict-transport-security": "max-age=63072000; includeSubDomains",
+}
 EVALUATION = Path(__file__).parent / "evaluation.json"
 ARXIV_ID = r"^\d{4}\.\d{4,5}$"
 
@@ -101,23 +113,75 @@ def create_app(
     http: httpx.Client | None = None,
     delay: float = arxiv.DELAY,
 ) -> FastAPI:
-    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+    # Small and lazy: one serverless instance needs few connections, and the hosted database
+    # pools on its side too (hence no prepared statements).
+    pool = ConnectionPool(
+        database_url,
+        min_size=0,
+        max_size=5,
+        timeout=5,
+        max_idle=60,
+        kwargs={"autocommit": True, "prepare_threshold": None},
+        configure=register_vector,
+        check=ConnectionPool.check_connection,
+        open=True,
+    )
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        yield
+        pool.close()
+
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app.state.pool = pool
     config = config or pipeline.Config()
     http = http or httpx.Client(timeout=20, headers={"user-agent": "countercite/0.1"})
 
-    @app.exception_handler(Exception)
-    def unexpected(_: Request, error: Exception):
-        request_id = uuid.uuid4().hex[:12]
-        # type only: messages can hold the question or connection details
-        log.error("request %s failed: %s", request_id, type(error).__name__)
-        return JSONResponse({"error": "Something went wrong.", "request_id": request_id}, 500)
+    def failed(request: Request, error: Exception) -> str:
+        """Log the kind of failure only: messages can hold the question or connection details."""
+        request_id = getattr(request.state, "request_id", "unknown")
+        log.error(json.dumps({"request_id": request_id, "error": type(error).__name__}))
+        return request_id
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        start = time.perf_counter()
+        request.state.request_id = request_id = uuid.uuid4().hex[:12]
+        length = request.headers.get("content-length", "0")
+        if request.headers.get("transfer-encoding"):
+            response = JSONResponse({"error": "Send a Content-Length."}, 411)
+        elif not length.isdigit() or int(length) > MAX_BODY:
+            response = JSONResponse({"error": "The request is too large."}, 413)
+        else:
+            try:
+                response = await call_next(request)
+            except Exception as error:
+                outage = isinstance(error, psycopg.OperationalError)
+                failed(request, error)
+                response = JSONResponse(
+                    {"error": "Something went wrong.", "request_id": request_id},
+                    503 if outage else 500,
+                )
+        response.headers.update(HEADERS | {"x-request-id": request_id})
+        route = request.scope.get("route")
+        log.info(
+            json.dumps(
+                {
+                    "request_id": request_id,
+                    "method": request.method,
+                    "route": getattr(route, "path", "unmatched"),
+                    "status": response.status_code,
+                    "ms": round((time.perf_counter() - start) * 1000),
+                }
+            )
+        )
+        return response
 
     @contextmanager
     def session(request: Request):
         """A connection and who is asking; rejects cross-site state changes first."""
         security.require_same_origin(request, settings)
-        with db.connect(database_url) as conn:
-            conn.autocommit = True
+        with pool.connection() as conn:
             yield conn, security.identify(conn, request, settings)
 
     def rate_limit(conn, viewer: Viewer, what: str, limit: int):
@@ -193,6 +257,8 @@ def create_app(
                     result = cached(conn, key)
                     if result:
                         result["cached"] = True
+                    elif not security.take(conn, f"ask:{viewer.subject}", ASK_PER_DAY):
+                        result = {"unavailable": "You have reached today's limit. Try tomorrow."}
                     else:
                         try:
                             for event in pipeline.ask_events(
@@ -213,12 +279,11 @@ def create_app(
                         save_chat(conn, viewer, body, result)
                     yield send({"type": "done", "result": result})
             except Exception as error:  # the response has started, so report it as an event
-                request_id = uuid.uuid4().hex[:12]
-                log.error("request %s failed: %s", request_id, type(error).__name__)
+                request_id = failed(request, error)
                 yield send({"type": "error", "request_id": request_id})
 
         return StreamingResponse(events(), media_type="text/event-stream",
-                                 headers={"cache-control": "no-store"})  # fmt: skip
+                                 headers={"cache-control": "no-store, no-transform"})  # fmt: skip
 
     def save_chat(conn, viewer: Viewer, body: Question, result: dict):
         turn = {"question": body.question, "answer": result["answer"],
@@ -353,7 +418,10 @@ def create_app(
         ).fetchone()
         if existing:
             return {"paper_id": existing[0], "status": "already there"}
-        papers = arxiv.fetch_metadata([arxiv_id], http, delay)
+        try:
+            papers = arxiv.fetch_metadata([arxiv_id], http, delay)
+        except arxiv.FetchError as error:
+            raise HTTPException(502, "arXiv is not answering. Try again later.") from error
         if not papers:
             raise HTTPException(404, "arXiv has no paper with that ID.")
         conn.execute(
@@ -494,6 +562,7 @@ def create_app(
 
 def from_env() -> FastAPI:
     """uvicorn --factory countercite.app:from_env"""
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     return create_app(
         os.environ["DATABASE_URL"], Settings.from_env(), config=pipeline.Config.from_env()
     )

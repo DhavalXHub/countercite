@@ -1,0 +1,30 @@
+# Runbook
+
+## Turn live AI off
+Sign in as the owner and call `POST /api/admin/live` with `{"on": false}`, or run
+`insert into settings values ('live_ai','off') on conflict (key) do update set value='off';`
+in the database console. Saved examples and reading keep working.
+
+## Roll back a bad deploy
+In the Vercel dashboard open the project, choose Deployments, pick the last good one and
+"Promote to Production" (or run `vercel rollback`). Database migrations only add things, so an
+older version keeps working. Not yet rehearsed: there is no deployment.
+
+## Back up and restore the database
+```sh
+DATABASE_MIGRATION_URL=... uv run python -m countercite.backup export data/backup.zip
+```
+Restore into a new, empty database: run the migrations, then
+`... countercite.backup restore data/backup.zip`. The file holds accounts and sessions, so keep
+it private. `tests/test_hardening.py` tests the round trip.
+
+## A secret leaked
+1. Revoke it at its source first: Gemini (AI Studio), Groq (console), GitHub OAuth app
+   (generate a new client secret), Neon (reset the role password).
+2. Put the new value in Vercel's environment settings and redeploy.
+3. Changing `BETTER_AUTH_SECRET` signs everyone out.
+4. Only then clean the git history.
+
+## Errors
+Every response has `x-request-id`; the same ID is in the server log with the route, status,
+time and error type. Questions, cookies and keys are not logged.

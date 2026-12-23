@@ -27,5 +27,8 @@
     "typescript": "^5.9.3"
   },
   "private": true,
-  "type": "module"
+  "type": "module",
+  "overrides": {
+    "domutils": "^4.1.0"
+  }
 }

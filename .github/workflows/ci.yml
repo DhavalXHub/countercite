@@ -98,6 +98,8 @@ jobs:
         working-directory: web
         env:
           BETTER_AUTH_SECRET: build-only-secret-build-only-secret-000
+      - name: Server secrets must not be in browser files
+        run: "! grep -rE 'build-only-secret|postgres(ql)?://' web/.next/static"
       - run: npx playwright install --with-deps chromium firefox webkit
         working-directory: web
       - run: npm run e2e
