@@ -8,7 +8,7 @@ dependencies = [
   "pgvector",
   "numpy",
   "onnxruntime",
-  "tokenizers>=0.21,<1",  # 1.0 is a new API
+  "tokenizers>=1.0.0,<2",  # 1.0 is a new API
   "huggingface-hub",
   "httpx",
   "pypdfium2",
