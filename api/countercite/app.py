@@ -77,7 +77,7 @@ class Live(Strict):
 
 
 class Unavailable(Exception):
-    """No live answer: quota, switch or providers. The message is safe to show."""
+    """No live answer because of a quota or the off switch; Metered.refusal says which."""
 
 
 class Metered:
@@ -85,11 +85,13 @@ class Metered:
 
     def __init__(self, inner: llm.LLM, spend: Callable[[], str | None]):
         self.inner, self.spend, self.spent = inner, spend, False
+        self.refusal = ""  # a fixed message, safe to show
 
     def _pay(self):
         if not self.spent:
             if reason := self.spend():
-                raise Unavailable(reason)
+                self.refusal = reason
+                raise Unavailable
             self.spent = True
 
     def generate(self, system, prompt):
@@ -260,9 +262,10 @@ def create_app(
                     elif not security.take(conn, f"ask:{viewer.subject}", ASK_PER_DAY):
                         result = {"unavailable": "You have reached today's limit. Try tomorrow."}
                     else:
+                        model = metered(conn, viewer, request)
                         try:
                             for event in pipeline.ask_events(
-                                conn, body.question, metered(conn, viewer, request),
+                                conn, body.question, model,
                                 config=config, history=history, paper_ids=body.paper_ids,
                                 viewer=viewer.user_id,
                             ):  # fmt: skip
@@ -273,8 +276,8 @@ def create_app(
                             remember(conn, key, result, owner)
                         except llm.AllUnavailable:
                             result = {"unavailable": BUSY}
-                        except Unavailable as reason:
-                            result = {"unavailable": str(reason)}
+                        except Unavailable:
+                            result = {"unavailable": model.refusal}
                     if viewer.user_id and not result.get("unavailable"):
                         save_chat(conn, viewer, body, result)
                     yield send({"type": "done", "result": result})
@@ -352,14 +355,13 @@ def create_app(
         key = cache_key("facts", paper_id)
         if value := cached(conn, key):
             return value
+        model = metered(conn, viewer, request)
         try:
-            value = insights.paper_facts(
-                conn, metered(conn, viewer, request), paper_id, viewer.user_id
-            )
+            value = insights.paper_facts(conn, model, paper_id, viewer.user_id)
         except llm.AllUnavailable:
             return {"unavailable": BUSY}
-        except Unavailable as reason:
-            return {"unavailable": str(reason)}
+        except Unavailable:
+            return {"unavailable": model.refusal}
         owner = conn.execute("select owner_id from papers where id = %s", [paper_id]).fetchone()[0]
         remember(conn, key, value, owner)
         return value
@@ -385,14 +387,13 @@ def create_app(
                 raise HTTPException(422, "Pick at least two different papers.")
             key = cache_key("contradictions", ids)
             if (pairs := cached(conn, key)) is None:
+                model = metered(conn, viewer, request)
                 try:
-                    pairs = insights.contradictions(
-                        conn, metered(conn, viewer, request), ids, viewer.user_id
-                    )
+                    pairs = insights.contradictions(conn, model, ids, viewer.user_id)
                 except llm.AllUnavailable:
                     return {"unavailable": BUSY}
-                except Unavailable as reason:
-                    return {"unavailable": str(reason)}
+                except Unavailable:
+                    return {"unavailable": model.refusal}
                 remember(conn, key, pairs, has_private(conn, viewer))
         return {"pairs": pairs}
 
