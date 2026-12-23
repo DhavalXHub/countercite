@@ -17,10 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "api")]
 
 import psycopg  # noqa: E402
+from countercite import backup, db, roles  # noqa: E402
 from devdb import url as local_url  # noqa: E402
 from psycopg import sql  # noqa: E402
-
-from countercite import backup, db, roles  # noqa: E402
 
 APP_USER = "countercite_app"
 ENV = ROOT / ".env.local"
