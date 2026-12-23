@@ -13,3 +13,8 @@
 - **Same origin for web and API**, so no cross-origin access is needed.
 - **RAG written by hand**, no large framework.
 - **Show short passages only**, with attribution and a link to the source. Many arXiv licences do not permit redistributing the full text.
+- **Local database: `pgserver`** (embedded Postgres 16 with pgvector 0.6.2), since Docker is missing. CI and Neon use real Postgres.
+- **Models: int8 bge-small-en-v1.5 and ms-marco-MiniLM-L-6-v2**, pinned by revision. See MEASUREMENTS.md.
+- **`tokenizers` pinned below 1.0**, which is a new API.
+- **Chunks are at most 480 tokens** so the title prefix still fits the embedder's 512.
+- **No Context7 MCP** (not installed here); library behaviour is checked against the installed packages and official docs.

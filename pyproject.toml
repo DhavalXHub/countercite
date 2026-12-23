@@ -1,0 +1,49 @@
+[project]
+name = "countercite"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "fastapi",
+  "psycopg[binary,pool]",
+  "pgvector",
+  "numpy",
+  "onnxruntime",
+  "tokenizers>=0.21,<1",  # 1.0 is a new API
+  "huggingface-hub",
+  "httpx",
+  "pypdfium2",
+  "defusedxml",
+]
+
+[dependency-groups]
+dev = [
+    "pytest",
+    "ruff",
+    "mypy",
+    "pgserver",
+    "uvicorn",
+    "pip-audit",
+    "psutil",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["api"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "api"
+packages = ["countercite"]
+ignore_missing_imports = true

@@ -1,0 +1,25 @@
+import os
+
+import pgserver
+import pytest
+from countercite import db
+
+
+@pytest.fixture(scope="session")
+def database_url(tmp_path_factory):
+    """TEST_DATABASE_URL in CI (a disposable database); otherwise an embedded Postgres."""
+    if url := os.environ.get("TEST_DATABASE_URL"):
+        yield url
+        return
+    server = pgserver.get_server(tmp_path_factory.mktemp("pg"), cleanup_mode="delete")
+    yield server.get_uri()
+    server.cleanup()
+
+
+@pytest.fixture
+def conn(database_url):
+    db.migrate(database_url)
+    with db.connect(database_url) as connection:
+        connection.execute("truncate papers cascade")
+        connection.commit()
+        yield connection
