@@ -6,9 +6,8 @@ from pathlib import Path
 sys.path[:0] = [str(Path(__file__).parent), str(Path(__file__).resolve().parents[1] / "api")]
 
 import httpx  # noqa: E402
-from devdb import url  # noqa: E402
-
 from countercite import db, ingest  # noqa: E402
+from devdb import url  # noqa: E402
 
 database = url()
 db.migrate(database)
