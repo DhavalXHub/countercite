@@ -49,9 +49,9 @@ class Config:
     rewrite: bool = True  # rewrite and search again once when evidence is weak
     followups: bool = True
     split: bool = True
-    # Provisional evidence thresholds; Phase 4 tunes them on the tuning set only.
-    min_rerank: float = -2.0
-    min_similarity: float = 0.6
+    # Evidence thresholds, tuned by scripts/evaluate.py on the tuning questions only.
+    min_rerank: float = -1.852
+    min_similarity: float = 0.671
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -269,6 +269,8 @@ def ask_events(
             key: p[key]
             for key in (
                 "title",
+                "arxiv_id",
+                "page_end",
                 "section",
                 "page_start",
                 "vector_rank",
