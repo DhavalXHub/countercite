@@ -18,3 +18,9 @@
 - **`tokenizers` pinned below 1.0**, which is a new API.
 - **Chunks are at most 480 tokens** so the title prefix still fits the embedder's 512.
 - **No Context7 MCP** (not installed here); library behaviour is checked against the installed packages and official docs.
+- **No test-login code exists.** Tests and Playwright insert a session row and sign its cookie, so there is no bypass to disable in production.
+- **The answer streams in checked sentences.** Nothing is shown until one valid citation exists.
+- **One model call per paper** fills both the summary card and the comparison row, then it is cached, to save quota.
+- **Refusals that never call the model cost no quota.**
+- **Impeccable is used as written guidance only**, read from an inspected copy; its launcher program and hooks are not run.
+- **Astryx CLI audit warnings (4, `domutils` via `linkedom`) are accepted**: it is a development tool that is not shipped.

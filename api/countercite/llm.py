@@ -223,6 +223,8 @@ class MockLLM:
 
     def generate(self, system: str, prompt: str) -> LLMResult:
         passages = re.findall(r'<passage id="(P\d+)"[^>]*>\n(.*?)\n</passage>', prompt, re.S)
+        if "Reply with JSON only" in system:
+            return self._json(system, prompt, passages)
         if not passages:  # rewrite and split tasks: hand the question back unchanged
             answer = prompt.rsplit("Question: ", 1)[-1]
         else:
@@ -231,6 +233,29 @@ class MockLLM:
                 for pid, text in passages[:2]
             )
         return LLMResult(answer, "mock", len(prompt.split()), len(answer.split()))
+
+    def _json(self, system: str, prompt: str, passages: list) -> LLMResult:
+        """Placeholder structure built from the passages themselves, for tests and UI work."""
+
+        def first(text: str) -> str:
+            return re.split(r"(?<=[.!?]) ", text)[0][:200]
+
+        reply: dict
+        if '"pairs"' in system:
+            papers: dict[str, tuple] = {}
+            tagged = r'<passage id="(P\d+)" paper="([^"]*)"[^>]*>\n(.*?)\n</passage>'
+            for pid, paper, text in re.findall(tagged, prompt, re.S):
+                papers.setdefault(paper, (pid, first(text)))
+            (a, claim_a), (b, claim_b) = (list(papers.values()) * 2)[:2]
+            pair = {"claim_a": claim_a, "cite_a": a, "claim_b": claim_b, "cite_b": b}
+            reply = {"pairs": [pair | {"label": "unclear"}]}
+        else:
+            names = ["problem", "method", "datasets", "metrics", "results", "limitations"]
+            reply = {
+                n: {"text": first(text), "cites": [pid]}
+                for n, (pid, text) in zip(names, passages, strict=False)
+            }
+        return LLMResult(json.dumps(reply), "mock", len(prompt.split()), 1)
 
     def stream(self, system: str, prompt: str) -> Stream:
         result = self.generate(system, prompt)
