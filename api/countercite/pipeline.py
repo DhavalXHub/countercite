@@ -18,7 +18,7 @@ from . import models
 from .citations import check_citations
 from .llm import LLM
 
-CANDIDATES, KEPT = 20, 5
+CANDIDATES, KEPT = 12, 5  # reranking costs about a third of a second each on the host
 REFUSAL = "The selected papers do not answer this question."
 SYSTEM = (
     "You answer questions about research papers using only the passages provided. "
@@ -51,7 +51,7 @@ class Config:
     followups: bool = True
     split: bool = True
     # Evidence thresholds, tuned by scripts/evaluate.py on the tuning questions only.
-    min_rerank: float = -1.852
+    min_rerank: float = -2.639
     min_similarity: float = 0.671
 
     @classmethod

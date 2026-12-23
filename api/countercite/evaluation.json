@@ -19,27 +19,27 @@
    "not measured",
    "5 of 7",
    "0 of 26",
-   "30 ms"
+   "14 ms"
   ],
   [
    "B. A + full-text search",
-   "0.71",
-   "0.65",
-   "0.64",
+   "0.79",
+   "0.76",
+   "0.61",
    "not measured",
    "5 of 7",
    "0 of 26",
-   "71 ms"
+   "46 ms"
   ],
   [
    "C. B + reranking",
-   "0.85",
    "0.88",
-   "0.74",
+   "0.94",
+   "0.76",
    "not measured",
    "7 of 7",
    "0 of 26",
-   "2470 ms"
+   "999 ms"
   ],
   [
    "D. C + rewriting and retry",
@@ -55,6 +55,6 @@
  "note": "33 held-out questions over 3475 passages from the preloaded library. All questions and expected sources are ai_drafted: no person has checked them yet. Refusals are from the evidence threshold alone, without a model. Rewriting, comparison splitting, follow-up resolution and citation accuracy need a real model. Latency is retrieval on one Windows laptop, not the hosted site.",
  "thresholds": {
   "min_similarity": 0.671,
-  "min_rerank": -1.852
+  "min_rerank": -2.639
  }
 }
