@@ -8,6 +8,7 @@
 .serif h1 { font-size: 1.728rem; }
 .serif h2 { font-size: 1.2rem; }
 .rule { border-top: 1px solid var(--color-border); padding-top: var(--spacing-4); }
+.answer { scroll-margin-top: 4rem; }  /* clear of the sticky header */
 .num { font-variant-numeric: tabular-nums; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
