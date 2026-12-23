@@ -3,14 +3,14 @@
 ## Done
 - Phase 0: documents, service limits, gitleaks hook, public repo and security settings
 - Phase 1 (part): model fit test, ingestion, vector retrieval + rerank, cited answers with a mock LLM, `/api/ask`, 27 tests including end to end, 5 citations checked against their pages
+- CI (gitleaks, ruff, mypy, pytest on Postgres, pip-audit), `main` ruleset, CodeQL, Dependabot
 
 ## Next
-- CI workflow (needs the `workflow` token scope), then the `main` ruleset, CodeQL and Dependabot version updates
 - Check the Next.js + Python layout on Vercel
 - Phase 2
 
 ## Blocked
-- Pushing CI workflows: `gh auth refresh -h github.com -s workflow`
+- Nothing
 
 ## Known problems
 - Retrieval can rank a title and author block above the abstract (lottery ticket question)
