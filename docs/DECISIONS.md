@@ -24,3 +24,4 @@
 - **Refusals that never call the model cost no quota.**
 - **Impeccable is used as written guidance only**, read from an inspected copy; its launcher program and hooks are not run.
 - **Astryx CLI audit warnings (4, `domutils` via `linkedom`) are accepted**: it is a development tool that is not shipped.
+- Deployment: Vercel Services (beta, available on Hobby per docs dated 2026-12-16): Next.js in web/, FastAPI in api/, models downloaded at build into the bundle. Rehearsed locally from a clean copy; not yet run on Vercel.
