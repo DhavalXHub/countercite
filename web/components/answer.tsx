@@ -39,7 +39,8 @@ export function AnswerView({ turn }: { turn: Turn }) {
   const [sheet, setSheet] = useState(false);
   const narrow = useNarrow();
   const result = turn.result;
-  const citations = result ? (result.refused ? result.closest : result.citations) : turn.sources;
+  // an "unavailable" reply carries no lists at all
+  const citations = (result ? (result.refused ? result.closest : result.citations) : turn.sources) ?? [];
   const text = result?.answer ?? turn.text;
   const waiting = !result && !turn.error;
 
