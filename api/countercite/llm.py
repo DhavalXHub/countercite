@@ -1,8 +1,25 @@
-"""One small interface for every provider. Only the mock exists until keys are needed."""
+"""One small interface for every provider: generate() and stream().
 
+stream() yields text pieces and returns the final LLMResult (use `yield from`).
+Keys go in headers, never in URLs, and provider error bodies are never passed on.
+"""
+
+import json
+import logging
+import os
 import re
+import time
+from collections.abc import Callable, Generator, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Protocol
+
+import httpx
+
+log = logging.getLogger("countercite")
+Stream = Generator[str, None, "LLMResult"]
+MAX_OUTPUT_TOKENS = 1200
+TIMEOUT = 45
 
 
 @dataclass
@@ -13,8 +30,192 @@ class LLMResult:
     output_tokens: int
 
 
+class Unavailable(Exception):
+    def __init__(self, reason: str, *, rate_limited: bool = False):
+        super().__init__(reason)
+        self.rate_limited = rate_limited
+
+
+class AllUnavailable(Unavailable):
+    pass
+
+
 class LLM(Protocol):
     def generate(self, system: str, prompt: str) -> LLMResult: ...
+
+    def stream(self, system: str, prompt: str) -> Stream: ...
+
+
+def _check(response: httpx.Response) -> None:
+    if response.status_code != 200:
+        raise Unavailable(f"HTTP {response.status_code}", rate_limited=response.status_code == 429)
+
+
+@contextmanager
+def _guard():
+    try:
+        yield
+    except httpx.HTTPError as error:
+        raise Unavailable(type(error).__name__) from None
+    except (KeyError, IndexError, TypeError, ValueError):
+        raise Unavailable("unexpected response") from None
+
+
+def _events(response: httpx.Response) -> Iterator[dict]:
+    for line in response.iter_lines():
+        if line.startswith("data: ") and line != "data: [DONE]":
+            yield json.loads(line[6:])
+
+
+class Gemini:
+    URL = "https://generativelanguage.googleapis.com/v1beta/models/{}:{}"
+
+    def __init__(self, key: str, model: str, client: httpx.Client | None = None):
+        self.model = model
+        self.headers = {"x-goog-api-key": key}
+        self.client = client or httpx.Client(timeout=TIMEOUT)
+
+    def _body(self, system: str, prompt: str) -> dict:
+        return {
+            "systemInstruction": {"parts": [{"text": system}]},
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"maxOutputTokens": MAX_OUTPUT_TOKENS},
+        }
+
+    @staticmethod
+    def _text(data: dict) -> str:
+        candidates = data.get("candidates") or [{}]
+        parts = candidates[0].get("content", {}).get("parts", [])
+        return "".join(p.get("text", "") for p in parts if not p.get("thought"))
+
+    def _result(self, text: str, usage: dict) -> LLMResult:
+        if not text:
+            raise Unavailable("empty response")
+        return LLMResult(text, f"gemini:{self.model}", usage.get("promptTokenCount", 0),
+                         usage.get("candidatesTokenCount", 0))  # fmt: skip
+
+    def generate(self, system: str, prompt: str) -> LLMResult:
+        with _guard():
+            response = self.client.post(
+                self.URL.format(self.model, "generateContent"),
+                headers=self.headers,
+                json=self._body(system, prompt),
+            )
+            _check(response)
+            data = response.json()
+            return self._result(self._text(data), data.get("usageMetadata", {}))
+
+    def stream(self, system: str, prompt: str) -> Stream:
+        with _guard():
+            url = self.URL.format(self.model, "streamGenerateContent") + "?alt=sse"
+            with self.client.stream(
+                "POST", url, headers=self.headers, json=self._body(system, prompt)
+            ) as response:
+                _check(response)
+                text = ""
+                usage: dict = {}
+                for event in _events(response):
+                    usage = event.get("usageMetadata", usage)
+                    if piece := self._text(event):
+                        text += piece
+                        yield piece
+            return self._result(text, usage)
+
+
+class Groq:
+    URL = "https://api.groq.com/openai/v1/chat/completions"
+
+    def __init__(self, key: str, model: str, client: httpx.Client | None = None):
+        self.model = model
+        self.headers = {"authorization": f"Bearer {key}"}
+        self.client = client or httpx.Client(timeout=TIMEOUT)
+
+    def _body(self, system: str, prompt: str, **extra) -> dict:
+        messages = [{"role": "system", "content": system}, {"role": "user", "content": prompt}]
+        return {"model": self.model, "messages": messages,
+                "max_completion_tokens": MAX_OUTPUT_TOKENS, **extra}  # fmt: skip
+
+    def _result(self, text: str, usage: dict) -> LLMResult:
+        if not text:
+            raise Unavailable("empty response")
+        return LLMResult(text, f"groq:{self.model}", usage.get("prompt_tokens", 0),
+                         usage.get("completion_tokens", 0))  # fmt: skip
+
+    def generate(self, system: str, prompt: str) -> LLMResult:
+        with _guard():
+            response = self.client.post(
+                self.URL, headers=self.headers, json=self._body(system, prompt)
+            )
+            _check(response)
+            data = response.json()
+            return self._result(data["choices"][0]["message"]["content"], data.get("usage", {}))
+
+    def stream(self, system: str, prompt: str) -> Stream:
+        body = self._body(system, prompt, stream=True, stream_options={"include_usage": True})
+        with _guard():
+            with self.client.stream("POST", self.URL, headers=self.headers, json=body) as response:
+                _check(response)
+                text = ""
+                usage: dict = {}
+                for event in _events(response):
+                    usage = event.get("usage") or usage
+                    choices = event.get("choices") or [{}]
+                    if piece := choices[0].get("delta", {}).get("content"):
+                        text += piece
+                        yield piece
+            return self._result(text, usage)
+
+
+class Fallback:
+    """Try each provider in order. A rate limit gets one short backoff first."""
+
+    BACKOFF = 2.0
+
+    def __init__(self, providers: list, sleep: Callable[[float], None] = time.sleep):
+        self.providers, self.sleep = providers, sleep
+
+    def _attempts(self):
+        for provider in self.providers:
+            yield provider, False
+            yield provider, True
+
+    def generate(self, system: str, prompt: str) -> LLMResult:
+        skip = None
+        for provider, retry in self._attempts():
+            if provider is skip:
+                continue
+            if retry:
+                self.sleep(self.BACKOFF)
+            try:
+                return provider.generate(system, prompt)
+            except Unavailable as error:
+                log.warning("%s unavailable: %s", type(provider).__name__, error)
+                skip = None if error.rate_limited else provider
+        raise AllUnavailable("no provider could answer")
+
+    def stream(self, system: str, prompt: str) -> Stream:
+        skip = None
+        for provider, retry in self._attempts():
+            if provider is skip:
+                continue
+            if retry:
+                self.sleep(self.BACKOFF)
+            started = False
+            try:
+                inner = provider.stream(system, prompt)
+                while True:
+                    try:
+                        piece = next(inner)
+                    except StopIteration as stop:
+                        return stop.value
+                    started = True
+                    yield piece
+            except Unavailable as error:
+                log.warning("%s unavailable: %s", type(provider).__name__, error)
+                if started:  # part of an answer is already on screen; do not splice another in
+                    break
+                skip = None if error.rate_limited else provider
+        raise AllUnavailable("no provider could answer")
 
 
 class MockLLM:
@@ -22,9 +223,40 @@ class MockLLM:
 
     def generate(self, system: str, prompt: str) -> LLMResult:
         passages = re.findall(r'<passage id="(P\d+)"[^>]*>\n(.*?)\n</passage>', prompt, re.S)
-        sentences = [
-            f"{re.split(r'(?<=[.!?]) ', text)[0].rstrip('.!?')} [{pid}]."
-            for pid, text in passages[:2]
-        ]
-        answer = " ".join(sentences)
+        if not passages:  # rewrite and split tasks: hand the question back unchanged
+            answer = prompt.rsplit("Question: ", 1)[-1]
+        else:
+            answer = " ".join(
+                f"{re.split(r'(?<=[.!?]) ', text)[0].rstrip('.!?')} [{pid}]."
+                for pid, text in passages[:2]
+            )
         return LLMResult(answer, "mock", len(prompt.split()), len(answer.split()))
+
+    def stream(self, system: str, prompt: str) -> Stream:
+        result = self.generate(system, prompt)
+        yield from re.findall(r"\S+\s*", result.text)
+        return result
+
+
+# EU, the rest of the EEA, Switzerland and the UK: Gemini's terms allow paid services only.
+PAID_ONLY = set(
+    "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE "
+    "IS LI NO CH GB".split()
+)
+
+
+def gemini_allowed(country: str | None) -> bool:
+    code = (country or "").upper()
+    return len(code) == 2 and code.isalpha() and code != "XX" and code not in PAID_ONLY
+
+
+def from_env(country: str | None) -> LLM:
+    """The providers allowed for a visitor from `country`, in order of preference."""
+    if os.environ.get("LLM_PROVIDER", "mock") == "mock":
+        return MockLLM()
+    providers: list = []
+    if (key := os.environ.get("GEMINI_API_KEY")) and gemini_allowed(country):
+        providers.append(Gemini(key, os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")))
+    if key := os.environ.get("GROQ_API_KEY"):
+        providers.append(Groq(key, os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")))
+    return Fallback(providers)

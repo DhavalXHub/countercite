@@ -148,4 +148,7 @@ def chunk_pages(
         size += tokens
         fresh = True
     flush(carry=False)
+    if any(c.section.lower() == "abstract" for c in chunks):
+        # title, authors and affiliations would otherwise compete with the abstract
+        chunks = [c for c in chunks if c.section != "Front matter"]
     return chunks
