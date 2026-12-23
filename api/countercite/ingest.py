@@ -22,11 +22,18 @@ def _sha(data: bytes | str) -> str:
     return hashlib.sha256(data.encode() if isinstance(data, str) else data).hexdigest()
 
 
-def _save_paper(conn, paper: arxiv.Paper, status: str, reason: str | None, digest: str | None):
+def _save_paper(
+    conn,
+    paper: arxiv.Paper,
+    status: str,
+    reason: str | None,
+    digest: str | None,
+    owner: str | None,
+):
     return conn.execute(
         """insert into papers (arxiv_id, version, title, authors, abstract, published,
-                               content_hash, status, skip_reason)
-           values (%s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
+                               content_hash, status, skip_reason, owner_id)
+           values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
         [
             paper.arxiv_id,
             paper.version,
@@ -37,11 +44,19 @@ def _save_paper(conn, paper: arxiv.Paper, status: str, reason: str | None, diges
             digest,
             status,
             reason,
+            owner,
         ],
     ).fetchone()[0]
 
 
-def _ingest_one(conn: psycopg.Connection, paper: arxiv.Paper, client, delay: float) -> str:
+def ingest_one(
+    conn: psycopg.Connection,
+    paper: arxiv.Paper,
+    client,
+    delay: float = arxiv.DELAY,
+    owner: str | None = None,
+) -> str:
+    """Download, extract, chunk, embed and store one paper version."""
     arxiv.wait_turn(delay)
     data = fetch_pdf(paper.pdf_url, client=client)  # network errors are retried next run
     try:
@@ -55,9 +70,9 @@ def _ingest_one(conn: psycopg.Connection, paper: arxiv.Paper, client, delay: flo
 
     with conn.transaction():
         if problem:
-            _save_paper(conn, paper, "skipped", problem, _sha(data))
+            _save_paper(conn, paper, "skipped", problem, _sha(data), owner)
             return f"skipped: {problem}"
-        paper_id = _save_paper(conn, paper, "ready", None, _sha(data))
+        paper_id = _save_paper(conn, paper, "ready", None, _sha(data), owner)
         vectors = models.embed([f"{paper.title}. {c.section}. {c.text}" for c in chunks])
         conn.cursor().executemany(
             """insert into chunks (paper_id, ord, section, page_start, page_end, text,
@@ -90,7 +105,7 @@ def ingest(conn, ids: list[str], *, client: httpx.Client, delay: float = arxiv.D
     report = {}
     for paper in arxiv.fetch_metadata(ids, client, delay):
         known = conn.execute(
-            "select 1 from papers where arxiv_id = %s and version = %s",
+            "select 1 from papers where arxiv_id = %s and version = %s and owner_id is null",
             [paper.arxiv_id, paper.version],
         ).fetchone()
         conn.commit()
@@ -98,7 +113,7 @@ def ingest(conn, ids: list[str], *, client: httpx.Client, delay: float = arxiv.D
             report[paper.arxiv_id] = "already ingested"
             continue
         try:
-            report[paper.arxiv_id] = _ingest_one(conn, paper, client, delay)
+            report[paper.arxiv_id] = ingest_one(conn, paper, client, delay)
         except FetchError as error:
             report[paper.arxiv_id] = f"failed, will retry: {error}"
         conn.commit()

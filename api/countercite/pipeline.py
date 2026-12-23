@@ -10,6 +10,7 @@ Each optional step has a switch in Config so that evaluation can compare version
 import os
 import re
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, fields
 
@@ -37,6 +38,7 @@ REWRITE = (
     "A search of research papers found nothing useful. Rewrite the question with the "
     "technical terms a paper would use. Reply with the question only."
 )
+SENTENCE_END = re.compile(r"(?<=[.!?])\s+(?=[A-Z])")
 COMPARISON = re.compile(r"\b(compare[ds]?|comparison|versus|vs\.?|differ(?:s|ence|ences)?)\b", re.I)
 
 
@@ -84,35 +86,41 @@ def keep_each_paper(ranked: list[dict], paper_ids: list[int], limit: int) -> lis
     return sorted(chosen, key=ranked.index)
 
 
-def _vector_ids(conn, vector, paper_id, limit) -> list[int]:
+def _vector_ids(conn, vector, paper_id, limit, viewer) -> list[int]:
     if paper_id is None:
         rows = conn.execute(
-            "select id from chunks where embed_model = %s order by embedding <=> %s limit %s",
-            [models.EMBED_ID, vector, limit],
+            "select id from chunks where embed_model = %s and paper_id in "
+            "(select id from papers where owner_id is null or owner_id = %s) "
+            "order by embedding <=> %s limit %s",
+            [models.EMBED_ID, viewer, vector, limit],
         )
     else:  # "+ 0" forces an exact scan: the HNSW index can miss rows under a filter
         rows = conn.execute(
-            "select id from chunks where embed_model = %s and paper_id = %s "
+            "select id from chunks where embed_model = %s and paper_id = %s and paper_id in "
+            "(select id from papers where owner_id is null or owner_id = %s) "
             "order by (embedding <=> %s) + 0 limit %s",
-            [models.EMBED_ID, paper_id, vector, limit],
+            [models.EMBED_ID, paper_id, viewer, vector, limit],
         )
     return [r[0] for r in rows]
 
 
-def _fulltext_ids(conn, question, paper_id, limit) -> list[int]:
+def _fulltext_ids(conn, question, paper_id, limit, viewer) -> list[int]:
     # OR the words together: a whole question rarely appears with every word in one passage
     rows = conn.execute(
         """with q as (select replace(plainto_tsquery('english', %s)::text, '&', '|')::tsquery as q)
            select c.id from chunks c, q
            where c.search @@ q.q and c.embed_model = %s
              and (%s::bigint is null or c.paper_id = %s)
+             and c.paper_id in (select id from papers where owner_id is null or owner_id = %s)
            order by ts_rank_cd(c.search, q.q) desc, c.id limit %s""",
-        [question, models.EMBED_ID, paper_id, paper_id, limit],
+        [question, models.EMBED_ID, paper_id, paper_id, viewer, limit],
     )
     return [r[0] for r in rows]
 
 
-def retrieve(conn, question: str, paper_ids: list[int], config: Config, ms: dict) -> list[dict]:
+def retrieve(
+    conn, question: str, paper_ids: list[int], config: Config, ms: dict, viewer: str | None
+) -> list[dict]:
     """Passages for one search question, best first."""
     with _timed(ms, "retrieve"):
         vector = models.embed([question], query=True)[0]
@@ -123,8 +131,10 @@ def retrieve(conn, question: str, paper_ids: list[int], config: Config, ms: dict
         text_rank: dict[int, int] = {}
         rankings = []
         for paper_id in scopes:
-            by_vector = _vector_ids(conn, vector, paper_id, limit)
-            by_text = _fulltext_ids(conn, question, paper_id, limit) if config.fulltext else []
+            by_vector = _vector_ids(conn, vector, paper_id, limit, viewer)
+            by_text = (
+                _fulltext_ids(conn, question, paper_id, limit, viewer) if config.fulltext else []
+            )
             vector_rank.update({i: n for n, i in enumerate(by_vector, 1)})
             text_rank.update({i: n for n, i in enumerate(by_text, 1)})
             rankings.append(fuse([by_vector, by_text])[:limit])
@@ -157,9 +167,9 @@ def _strong(found: list[dict], config: Config) -> bool:
     return any(p["similarity"] >= config.min_similarity for p in found[:KEPT])
 
 
-def _search(conn, queries, paper_ids, config, ms) -> tuple[list[dict], bool]:
+def _search(conn, queries, paper_ids, config, ms, viewer) -> tuple[list[dict], bool]:
     """Search every query, then take their results in turn so each is represented."""
-    results = [retrieve(conn, q, paper_ids, config, ms) for q in queries]
+    results = [retrieve(conn, q, paper_ids, config, ms, viewer) for q in queries]
     strong = any(_strong(found, config) for found in results)
     merged: dict[int, dict] = {}
     for position in range(max(map(len, results), default=0)):
@@ -196,7 +206,15 @@ def _citation(pid: str, passage: dict) -> dict:
     }
 
 
-def ask(
+def ask(conn, question: str, llm: LLM, **options) -> dict:
+    """The whole answer at once (tests and evaluation)."""
+    for event in ask_events(conn, question, llm, **options):
+        if event["type"] == "done":
+            return event["result"]
+    raise RuntimeError("no result")
+
+
+def ask_events(
     conn,
     question: str,
     llm: LLM,
@@ -204,7 +222,9 @@ def ask(
     config: Config | None = None,
     history: list[tuple[str, str]] | None = None,
     paper_ids: list[int] | None = None,
-) -> dict:
+    viewer: str | None = None,
+) -> Iterator[dict]:
+    """Yields {"type": "step"}, {"type": "text"} with checked sentences, then {"type": "done"}."""
     config = config or Config()
     paper_ids = list(dict.fromkeys(paper_ids or []))
     ms: dict = {}
@@ -220,6 +240,7 @@ def ask(
         return result.text.strip()
 
     query = question
+    yield {"type": "step", "step": "search"}
     if history and config.followups:
         turns = "\n".join(f"Q: {q}\nA: {a[:600]}" for q, a in history[-3:])
         rewritten = call("standalone", STANDALONE, f"{turns}\n\nQuestion: {question}")
@@ -230,12 +251,13 @@ def ask(
         lines = call("split", SPLIT, f"Question: {query}").splitlines()
         queries = [ln.strip()[:500] for ln in lines if ln.strip()][:3] or [query]
 
-    found, strong = _search(conn, queries, paper_ids, config, ms)
+    found, strong = _search(conn, queries, paper_ids, config, ms, viewer)
     if not strong and config.rewrite:
         rewritten = call("rewrite", REWRITE, f"Question: {query}")[:500]
         if rewritten and rewritten.lower() != query.lower():
             trace["retried"] = True
-            again, strong = _search(conn, [rewritten], paper_ids, config, ms)
+            yield {"type": "step", "step": "retry", "query": rewritten}
+            again, strong = _search(conn, [rewritten], paper_ids, config, ms, viewer)
             if strong:
                 query, queries, found = rewritten, [rewritten], again
     trace["query"], trace["queries"] = query, queries
@@ -265,21 +287,48 @@ def ask(
                 "trace": trace}  # fmt: skip
 
     if not passages or not strong:
-        return refuse()
+        yield {"type": "done", "result": refuse()}
+        return
 
     blocks = "\n".join(
         f'<passage id="{pid}" paper="{_safe(p["title"])}" page="{p["page_start"]}">\n'
         f"{_safe(p['text'])}\n</passage>"
         for pid, p in passages.items()
     )
-    answer = call("generate", SYSTEM, f"{blocks}\n\nQuestion: {query}")
-    checked = check_citations(answer, set(passages))
+    yield {"type": "step", "step": "answer", "sources": [_citation(*i) for i in passages.items()]}
+    with _timed(ms, "generate"):
+        stream = llm.stream(SYSTEM, f"{blocks}\n\nQuestion: {query}")
+        pending, held, cited_yet = "", "", False
+        while True:
+            try:
+                pending += next(stream)
+            except StopIteration as stop:
+                result = stop.value
+                break
+            # send whole sentences only, after their citations have been checked; nothing is
+            # shown until one valid citation exists, so a refusal or invention never appears
+            *done, pending = SENTENCE_END.split(pending)
+            for sentence in done:
+                checked = check_citations(sentence, set(passages))
+                held += checked.text + " "
+                cited_yet = cited_yet or bool(checked.cited)
+            if cited_yet and held:
+                yield {"type": "text", "text": held}
+                held = ""
+    trace["input_tokens"] += result.input_tokens
+    trace["output_tokens"] += result.output_tokens
+    trace["provider"] = result.provider
+    checked = check_citations(result.text, set(passages))
     if not checked.cited:
-        return refuse()
-    return {
-        "answer": checked.text,
-        "refused": False,
-        "citations": [_citation(pid, passages[pid]) for pid in checked.cited],
-        "closest": [],
-        "trace": trace,
+        yield {"type": "done", "result": refuse()}
+        return
+    yield {
+        "type": "done",
+        "result": {
+            "answer": checked.text,
+            "refused": False,
+            "citations": [_citation(pid, passages[pid]) for pid in checked.cited],
+            "closest": [],
+            "trace": trace,
+        },
     }

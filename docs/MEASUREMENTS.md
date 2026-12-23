@@ -22,3 +22,7 @@ The dependency size was measured with `uv pip install --target DIR --python-plat
 ## Citation check (2026-12-23)
 
 `scripts/check_citations.py`: 5 real arXiv papers gave 208 chunks. For 5 questions, the top citation's quote was found on its cited page by the script (5 of 5), and each rendered page was also inspected by eye by the AI assistant (5 of 5). No person has checked them yet. The mock LLM was used, so this tests retrieval and page tracking, not answer quality.
+
+## Library ingest (2026-12-23)
+
+`python scripts/load_local.py`: 80 of 80 papers ready, 0 skipped or failed, 3475 chunks, database 35 MB (local Postgres).

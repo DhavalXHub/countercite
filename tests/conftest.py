@@ -20,6 +20,8 @@ def database_url(tmp_path_factory):
 def conn(database_url):
     db.migrate(database_url)
     with db.connect(database_url) as connection:
-        connection.execute("truncate papers cascade")
+        connection.execute(
+            'truncate papers, "user", usage, cache, chats, examples, settings, audit_log cascade'
+        )
         connection.commit()
         yield connection
