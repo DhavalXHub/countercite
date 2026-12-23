@@ -33,3 +33,8 @@ time and error type. Questions, cookies and keys are not logged.
 
 `python scripts/make_examples.py` asks the real models and writes `eval/examples.json`. Read every
 answer against its passages, then `python scripts/make_examples.py --load`.
+
+## Finishing the model evaluation
+
+`LLM_PROVIDER=live EVAL_PAUSE_SECONDS=25 python scripts/evaluate_model.py`, repeated on later days
+until it prints row D. It uses the same free quota as the site; `EVAL_MAX_CALLS=40` leaves some.
