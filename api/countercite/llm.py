@@ -22,6 +22,9 @@ class MockLLM:
 
     def generate(self, system: str, prompt: str) -> LLMResult:
         passages = re.findall(r'<passage id="(P\d+)"[^>]*>\n(.*?)\n</passage>', prompt, re.S)
+        if not passages:  # rewrite and split tasks: hand the question back unchanged
+            question = prompt.rsplit("Question: ", 1)[-1]
+            return LLMResult(question, "mock", len(prompt.split()), len(question.split()))
         sentences = [
             f"{re.split(r'(?<=[.!?]) ', text)[0].rstrip('.!?')} [{pid}]."
             for pid, text in passages[:2]

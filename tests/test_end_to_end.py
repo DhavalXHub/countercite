@@ -48,7 +48,7 @@ def test_invented_passage_ids_never_reach_the_reader(library, database_url):
 
     body = (
         TestClient(create_app(database_url, Liar()))
-        .post("/api/ask", json={"question": "moon?"})
+        .post("/api/ask", json={"question": "How does LoRA keep the original weights?"})
         .json()
     )
     assert body["refused"] is True

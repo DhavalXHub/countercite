@@ -1,11 +1,13 @@
 """Offline ingestion. Resumable: each paper commits on its own, and a version is done once.
 
-Run: python -m countercite.ingest 2106.09685 2305.14314
+Run: python -m countercite.ingest            (the whole library.txt)
+     python -m countercite.ingest 2106.09685 (just these)
 """
 
 import hashlib
 import os
 import sys
+from pathlib import Path
 
 import httpx
 import psycopg
@@ -79,6 +81,11 @@ def _ingest_one(conn: psycopg.Connection, paper: arxiv.Paper, client, delay: flo
     return "ready"
 
 
+def library_ids() -> list[str]:
+    lines = (Path(__file__).parent / "library.txt").read_text(encoding="utf-8").splitlines()
+    return [ln.strip() for ln in lines if ln.strip() and not ln.startswith("#")]
+
+
 def ingest(conn, ids: list[str], *, client: httpx.Client, delay: float = arxiv.DELAY) -> dict:
     report = {}
     for paper in arxiv.fetch_metadata(ids, client, delay):
@@ -104,4 +111,4 @@ if __name__ == "__main__":
     db.migrate(url)
     headers = {"user-agent": "countercite/0.1 (research paper assistant)"}
     with db.connect(url) as connection, httpx.Client(timeout=30, headers=headers) as http:
-        ingest(connection, sys.argv[1:], client=http)
+        ingest(connection, sys.argv[1:] or library_ids(), client=http)
