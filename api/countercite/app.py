@@ -23,6 +23,9 @@ from . import arxiv, ingest, insights, llm, pipeline, search, security
 from .security import Settings, Viewer, require_admin, require_user
 
 log = logging.getLogger("countercite")
+# their INFO lines hold whole request URLs: search words, and the OpenAlex key
+for _noisy in ("httpx", "httpx2", "httpcore"):
+    logging.getLogger(_noisy).setLevel(logging.WARNING)
 MAX_OWN_PAPERS = 25
 MAX_BODY = 100_000
 ASK_PER_DAY = 100  # new questions per visitor, including ones that never reach a model

@@ -50,6 +50,10 @@ jobs:
           path: models
           key: models-${{ hashFiles('api/countercite/models.py') }}
       - run: uv sync --locked
+      - name: Deployed requirements match the lock file
+        run: |
+          uv export -q --no-hashes --no-dev --no-emit-project --no-header -o api/requirements.txt
+          git diff --exit-code api/requirements.txt
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy

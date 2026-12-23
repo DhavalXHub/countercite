@@ -162,3 +162,9 @@ def test_api_responses_carry_security_headers(conn, database_url):
     assert "max-age" in headers["strict-transport-security"]
     assert headers["referrer-policy"] == "no-referrer"
     assert "access-control-allow-origin" not in headers
+
+
+def test_search_terms_and_keys_in_outgoing_urls_are_not_logged(library, database_url, caplog):
+    with caplog.at_level(logging.INFO):
+        client(database_url).post("/api/search", json={"query": "XQZCANARY pruning"})
+    assert "XQZCANARY" not in caplog.text
