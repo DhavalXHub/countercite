@@ -13,6 +13,7 @@ import { Text } from "@astryxdesign/core/Text";
 import { TextInput } from "@astryxdesign/core/TextInput";
 import { VStack } from "@astryxdesign/core/VStack";
 import { useEffect, useState } from "react";
+import { Upload } from "@/components/upload";
 import { Passage } from "@/components/evidence";
 import { api, safeUrl, type Citation, type Paper } from "@/lib/api";
 
@@ -82,6 +83,7 @@ export function LibraryView({ initial }: { initial: Paper[] | null }) {
             Efficient fine-tuning and inference for language models. Select papers to ask about them or compare them.
           </Text>
         </VStack>
+        <Upload onDone={load} />
         <div className="measure">
           <TextInput label="Filter by title, author or year" value={filter} onChange={(value) => { setFilter(value); setPage(1); }} />
         </div>
@@ -108,12 +110,12 @@ export function LibraryView({ initial }: { initial: Paper[] | null }) {
                 />
                 <Heading level={3} accessibilityLevel={2}>{p.title}</Heading>
                 <Text type="supporting" color="secondary" display="block">
-                  {p.authors.slice(0, 4).join(", ")}{p.authors.length > 4 ? " and others" : ""}, {p.year}
-                  {p.private ? " · only you can see this" : " · arXiv"}
+                  {p.authors.slice(0, 4).join(", ")}{p.authors.length > 4 ? " and others" : ""}{p.authors.length ? ", " : ""}{p.year}
+                  {p.private ? (p.pdf_url ? " · only you can see this" : " · your upload, deleted after 24 hours") : " · arXiv"}
                 </Text>
                 <div className="measure clamp"><Text>{p.abstract}</Text></div>
                 <HStack gap={4} vAlign="center" wrap="wrap">
-                  <Link href={safeUrl(p.pdf_url)} isExternalLink>Open PDF</Link>
+                  {safeUrl(p.pdf_url) && <Link href={p.pdf_url} isExternalLink>Open PDF</Link>}
                   {p.private && <Button label="Remove" variant="ghost" onClick={() => remove(p.id)} />}
                 </HStack>
                 <Collapsible defaultIsOpen={false} trigger="Summary card">

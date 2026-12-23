@@ -93,6 +93,33 @@ def check_facts(reply: str, passages: dict[str, dict]) -> dict:
     return facts
 
 
+GAPS = DATA_RULE + (
+    "List open problems these papers themselves state as limitations or future work. Give "
+    '{"gaps": [{"text": one sentence, "cites": [passage ids]}]} with at most eight. Include only '
+    "what a passage says; an empty list is a good answer."
+)
+
+
+def check_gaps(reply: str, passages: dict[str, dict]) -> list[dict]:
+    gaps = []
+    items = _json(reply).get("gaps", [])
+    for item in items[:8] if isinstance(items, list) else []:
+        if not isinstance(item, dict) or not isinstance(item.get("cites"), list):
+            continue
+        known = [c for c in dict.fromkeys(map(str, item["cites"])) if c in passages]
+        if known and (text := _text(item.get("text"))):
+            gaps.append({"gap": text, "citations": [_citation(c, passages[c]) for c in known]})
+    return gaps
+
+
+def research_gaps(conn, llm: LLM, paper_ids: list[int], viewer) -> list[dict]:
+    queries = ["limitations of this work", "future work and open problems"]
+    found = [p for i in paper_ids for p in passages_for(conn, i, queries, 2, viewer)]
+    passages = {f"P{i}": p for i, p in enumerate(found, 1)}
+    result = llm.generate(GAPS, _prompt(passages))
+    return check_gaps(result.text, passages)
+
+
 def paper_facts(conn, llm: LLM, paper_id: int, viewer) -> dict:
     found = passages_for(conn, paper_id, list(FIELDS.values()), 2, viewer)
     passages = {f"P{i}": p for i, p in enumerate(found, 1)}

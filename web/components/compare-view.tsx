@@ -19,6 +19,8 @@ type Result = {
   markdown?: string;
 };
 
+type Gaps = { unavailable?: string; gaps?: { gap: string; citations: Citation[] }[] };
+
 const FIELDS = ["method", "datasets", "metrics", "results", "limitations"];
 
 function download(name: string, text: string, type: string) {
@@ -34,10 +36,25 @@ export function CompareView({ initial }: { initial: Paper[] | null }) {
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [gaps, setGaps] = useState<Gaps | null>(null);
+  const [finding, setFinding] = useState(false);
+
+  async function findGaps() {
+    setFinding(true);
+    setError("");
+    try {
+      setGaps(await api<Gaps>("/api/gaps", { paper_ids: result!.rows!.map((r) => r.paper_id) }));
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setFinding(false);
+    }
+  }
 
   async function run(ids: number[]) {
     setBusy(true);
     setError("");
+    setGaps(null);
     try {
       setResult(await api<Result>("/api/compare", { paper_ids: ids }));
     } catch (e) {
@@ -90,6 +107,28 @@ export function CompareView({ initial }: { initial: Paper[] | null }) {
                 </tbody>
               </table>
             </div>
+            <HStack>
+              <Button label="Find open problems in these papers" isLoading={finding} onClick={findGaps} />
+            </HStack>
+            {gaps?.unavailable && <Banner status="warning" title="Unavailable" description={gaps.unavailable} />}
+            {gaps?.gaps && (
+              <VStack gap={3}>
+                <Heading level={2}>Open problems the papers state</Heading>
+                {!gaps.gaps.length && <Text display="block">The passages found state no limitations or future work.</Text>}
+                {gaps.gaps.map((g, i) => (
+                  <VStack key={i} gap={1}>
+                    <Text display="block">{g.gap}</Text>
+                    {g.citations.map((c) => (
+                      <Text key={c.id} type="supporting" display="block">
+                        {safeUrl(c.url) ? (
+                          <Link href={c.url} isExternalLink>{c.title}, page {c.page_start}</Link>
+                        ) : `${c.title}, page ${c.page_start}`}
+                      </Text>
+                    ))}
+                  </VStack>
+                ))}
+              </VStack>
+            )}
           </VStack>
         )}
       </VStack>

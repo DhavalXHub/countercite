@@ -13,6 +13,7 @@ from pathlib import Path
 import httpx
 import psycopg
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, StreamingResponse
 from pgvector.psycopg import register_vector
 from psycopg.types.json import Jsonb
@@ -28,6 +29,7 @@ for _noisy in ("httpx", "httpx2", "httpcore"):
     logging.getLogger(_noisy).setLevel(logging.WARNING)
 MAX_OWN_PAPERS = 25
 MAX_BODY = 100_000
+MAX_UPLOAD = 4_000_000  # the host accepts 4.5 MB
 ASK_PER_DAY = 100  # new questions per visitor, including ones that never reach a model
 HEADERS = {
     "x-content-type-options": "nosniff",
@@ -69,6 +71,14 @@ class Paper(Strict):
 
 class Papers(Strict):
     paper_ids: list[int] = Field(min_length=2, max_length=5)
+
+
+class Gaps(Strict):
+    paper_ids: list[int] = Field(min_length=1, max_length=5)
+
+
+class Words(Strict):
+    query: str = Field(min_length=2, max_length=200)
 
 
 class NewPaper(Strict):
@@ -155,7 +165,9 @@ def create_app(
         length = request.headers.get("content-length", "0")
         if request.headers.get("transfer-encoding"):
             response = JSONResponse({"error": "Send a Content-Length."}, 411)
-        elif not length.isdigit() or int(length) > MAX_BODY:
+        elif not length.isdigit() or int(length) > (
+            MAX_UPLOAD if request.url.path == "/api/upload" else MAX_BODY
+        ):
             response = JSONResponse({"error": "The request is too large."}, 413)
         else:
             try:
@@ -187,6 +199,10 @@ def create_app(
         """A connection and who is asking; rejects cross-site state changes first."""
         security.require_same_origin(request, settings)
         with pool.connection() as conn:
+            conn.execute(  # expired uploads go before anything can read them
+                "with gone as (delete from papers where expires_at < now() returning owner_id) "
+                "delete from cache where owner_id in (select owner_id from gone)"
+            )
             yield conn, security.identify(conn, request, settings)
 
     def rate_limit(conn, viewer: Viewer, what: str, limit: int):
@@ -281,7 +297,7 @@ def create_app(
                             result = {"unavailable": BUSY}
                         except Unavailable:
                             result = {"unavailable": model.refusal}
-                    if viewer.user_id and not result.get("unavailable"):
+                    if viewer.user_id and not result.get("unavailable") and not from_upload(result):
                         save_chat(conn, viewer, body, result)
                     yield send({"type": "done", "result": result})
             except Exception as error:  # the response has started, so report it as an event
@@ -290,6 +306,10 @@ def create_app(
 
         return StreamingResponse(events(), media_type="text/event-stream",
                                  headers={"cache-control": "no-store, no-transform"})  # fmt: skip
+
+    def from_upload(result: dict) -> bool:
+        """A saved chat would keep quotes from a file that is promised to be deleted."""
+        return any(not c["url"] for c in result["citations"])
 
     def save_chat(conn, viewer: Viewer, body: Question, result: dict):
         turn = {"question": body.question, "answer": result["answer"],
@@ -316,7 +336,7 @@ def create_app(
         return {
             "papers": [
                 {"id": i, "arxiv_id": a, "title": t, "authors": au, "year": y, "abstract": ab,
-                 "private": private, "pdf_url": f"https://arxiv.org/pdf/{a}v{v}"}
+                 "private": private, "pdf_url": pipeline.pdf_url(a, v)}
                 for i, a, v, t, au, y, ab, private in rows
             ]
         }  # fmt: skip
@@ -399,6 +419,58 @@ def create_app(
                     return {"unavailable": model.refusal}
                 remember(conn, key, pairs, has_private(conn, viewer))
         return {"pairs": pairs}
+
+    @app.post("/api/gaps")
+    def gaps(body: Gaps, request: Request):
+        with session(request) as (conn, viewer):
+            visible(conn, viewer, body.paper_ids)
+            ids = sorted(set(body.paper_ids))
+            key = cache_key("gaps", ids)
+            if (found := cached(conn, key)) is None:
+                model = metered(conn, viewer, request)
+                try:
+                    found = insights.research_gaps(conn, model, ids, viewer.user_id)
+                except llm.AllUnavailable:
+                    return {"unavailable": BUSY}
+                except Unavailable:
+                    return {"unavailable": model.refusal}
+                remember(conn, key, found, has_private(conn, viewer))
+        return {"gaps": found}
+
+    @app.post("/api/captions")
+    def captions(body: Words, request: Request):
+        with session(request) as (conn, viewer):
+            rate_limit(conn, viewer, "search", 100)
+            return {"captions": search.captions(conn, body.query, viewer.user_id)}
+
+    def store_upload(data: bytes, name: str, request: Request) -> dict:
+        with session(request) as (conn, viewer):
+            require_user(viewer)
+            if request.headers.get("content-type") != "application/pdf":
+                raise HTTPException(415, "Send a PDF file.")
+            if not data.startswith(b"%PDF-"):
+                raise HTTPException(422, "That file is not a PDF.")
+            rate_limit(conn, viewer, "upload", 5)
+            own = conn.execute(
+                "select count(*) from papers where owner_id = %s", [viewer.user_id]
+            ).fetchone()[0]
+            if own >= MAX_OWN_PAPERS:
+                raise HTTPException(409, f"Your collection is full ({MAX_OWN_PAPERS} papers).")
+            title = " ".join("".join(c for c in name if c.isprintable()).split())[:200]
+            try:
+                paper_id = ingest.ingest_upload(conn, data, title or "Uploaded file",
+                                                viewer.user_id)  # fmt: skip
+            except Exception as error:  # hostile and broken files are expected here
+                log.info("upload refused: %s", type(error).__name__)
+                raise HTTPException(
+                    422, "That PDF could not be read. It needs real text and at most 40 pages."
+                ) from error
+        return {"paper_id": paper_id, "status": "added"}
+
+    @app.post("/api/upload")
+    async def upload(request: Request, name: str = ""):
+        # the guard above has already capped the size from Content-Length
+        return await run_in_threadpool(store_upload, await request.body(), name, request)
 
     @app.get("/api/examples")
     def examples(request: Request):

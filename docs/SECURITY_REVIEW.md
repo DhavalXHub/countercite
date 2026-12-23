@@ -14,7 +14,7 @@
 | Prompt injection in paper text | Passages delimited as data; no tools given to the model; output citation IDs checked |
 | Script injection from paper or model text | No raw HTML, safe link schemes, strict CSP |
 | Server-side request forgery via PDF URL | Host allowlist, recheck after redirects, block private addresses, size and time limits |
-| Hostile PDF | Type check, page and time caps, no embedded content run |
+| Hostile PDF | Type check, page and time caps, no embedded content run; uploads also 4 MB and 40 pages, signed in only, 5 a day, file not kept |
 | Quota or storage exhaustion | Per-user, per-hashed-IP and global limits in Postgres; caching; live-AI off switch |
 | Secret leak | `.env.local` only, gitleaks hook and CI, bundle search, no keys or questions in logs |
 
@@ -59,10 +59,11 @@
 | pip-audit, npm audit, OSV-Scanner | clean after the fix above (OSV found 6 advisories in the dev-only `domutils`) |
 | CodeQL | workflows analysed; Python and TypeScript analysis depends on GitHub's default setup detecting them |
 | Built browser files | no secret values; CI checks every build |
-| OWASP ZAP full scan of a throwaway copy | `.github/workflows/zap.yml`; see the latest run |
+| OWASP ZAP full scan of a throwaway copy (`zap.yml`) | no high findings. Medium: `style-src unsafe-inline` (accepted). Low: no `Cross-Origin-Embedder-Policy` (accepted, it would block GitHub avatars); `/api/auth/sign-in/social` returned 500 because the test copy has no GitHub app (recheck once configured) |
 
 ## Remaining risk
 
+- An uploaded PDF is parsed by PDFium inside the API process. A flaw in PDFium would be reachable by a signed-in user; keep it updated.
 - Guest limits are per IP address, so someone with many addresses can use up the global daily quota; the site then serves saved examples only.
 - `style-src` allows inline styles because the component library needs them.
 - No alerting, and free services have no uptime guarantee.

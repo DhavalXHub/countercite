@@ -8,6 +8,7 @@ import httpx
 from defusedxml import ElementTree
 
 from . import arxiv, models
+from .pipeline import pdf_url
 
 log = logging.getLogger("countercite")
 ATOM = arxiv.ATOM
@@ -122,8 +123,8 @@ def _from_library(conn, query: str, viewer) -> list[dict]:
             year=published.year,
             abstract=abstract,
             source="Library",
-            pdf_url=f"https://arxiv.org/pdf/{aid}v{version}",
-            url=f"https://arxiv.org/abs/{aid}v{version}",
+            pdf_url=pdf_url(aid, version) or None,
+            url=None if aid.startswith("upload-") else f"https://arxiv.org/abs/{aid}v{version}",
         )  # fmt: skip
         for pid, aid, version, title, authors, published, abstract in rows
     ]
@@ -154,3 +155,43 @@ def candidates(conn, query: str, viewer, client: httpx.Client, delay: float) -> 
         order = sorted(head, key=lambda n: -scores[n]) + order[PER_PAGE * 2 :]
         items = [items[n] for n in order]
     return {"items": items, "failed_sources": failed}
+
+
+CAPTION = re.compile(r"\b(Table|Figure|Fig\.)\s?(\d{1,2})[:.]\s+(?=[A-Z])(.{10,300}?\.)(?=\s|$)")
+MENTION = re.compile(r"\b(in|see|of|the|and|to)\s*$", re.I)
+
+
+def find_captions(text: str) -> list[dict]:
+    """Figure and table captions in extracted text; "as shown in Figure 3." is not one."""
+    found = []
+    for match in CAPTION.finditer(text):
+        if not MENTION.search(text[: match.start()][-8:]):
+            kind = "Table" if match.group(1) == "Table" else "Figure"
+            found.append({"kind": kind, "number": int(match.group(2)), "text": match.group(3)})
+    return found
+
+
+def captions(conn, query: str, viewer) -> list[dict]:
+    """Captions that match the words, most relevant first. Tables and charts are not read."""
+    rows = conn.execute(
+        r"""with q as (select replace(plainto_tsquery('english', %s)::text, '&', '|')::tsquery as q)
+           select p.title, p.arxiv_id, p.version, c.page_start, c.text
+           from chunks c join papers p on p.id = c.paper_id, q
+           where c.search @@ q.q and c.text ~ '(Table|Figure|Fig\.) ?[0-9]+[:.]'
+             and p.status = 'ready' and (p.owner_id is null or p.owner_id = %s)
+           order by ts_rank_cd(c.search, q.q) desc, c.id limit 40""",
+        [query, viewer],
+    ).fetchall()
+    found: dict[tuple, dict] = {}
+    for title, arxiv_id, version, page, text in rows:
+        for caption in find_captions(text):
+            label = f"{caption['kind']} {caption['number']}"
+            found.setdefault(
+                (arxiv_id, label),
+                {"title": title, "label": label, "text": caption["text"], "page": page,
+                 "url": pdf_url(arxiv_id, version, page)},
+            )  # fmt: skip
+    items = list(found.values())
+    scores = models.rerank(query, [c["text"] for c in items])
+    ranked = sorted(zip(scores, range(len(items)), strict=True), reverse=True)
+    return [items[i] for _, i in ranked[:10]]

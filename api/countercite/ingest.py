@@ -6,6 +6,7 @@ Run: python -m countercite.ingest            (the whole library.txt)
 
 import hashlib
 import os
+import secrets
 import sys
 from pathlib import Path
 
@@ -73,27 +74,51 @@ def ingest_one(
             _save_paper(conn, paper, "skipped", problem, _sha(data), owner)
             return f"skipped: {problem}"
         paper_id = _save_paper(conn, paper, "ready", None, _sha(data), owner)
-        vectors = models.embed([f"{paper.title}. {c.section}. {c.text}" for c in chunks])
-        conn.cursor().executemany(
-            """insert into chunks (paper_id, ord, section, page_start, page_end, text,
+        _save_chunks(conn, paper_id, paper.title, chunks)
+    return "ready"
+
+
+def _save_chunks(conn, paper_id: int, title: str, chunks) -> None:
+    vectors = models.embed([f"{title}. {c.section}. {c.text}" for c in chunks])
+    conn.cursor().executemany(
+        """insert into chunks (paper_id, ord, section, page_start, page_end, text,
                                    content_hash, embed_model, embedding)
                values (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-            [
-                (
-                    paper_id,
-                    i,
-                    c.section,
-                    c.page_start,
-                    c.page_end,
-                    c.text,
-                    _sha(c.text),
-                    models.EMBED_ID,
-                    vector,
-                )
-                for i, (c, vector) in enumerate(zip(chunks, vectors, strict=True))
-            ],
-        )
-    return "ready"
+        [
+            (
+                paper_id,
+                i,
+                c.section,
+                c.page_start,
+                c.page_end,
+                c.text,
+                _sha(c.text),
+                models.EMBED_ID,
+                vector,
+            )
+            for i, (c, vector) in enumerate(zip(chunks, vectors, strict=True))
+        ],
+    )
+
+
+def ingest_upload(conn, data: bytes, title: str, owner: str, max_pages: int = 40) -> int:
+    """A file the user sent: private, never stored, its text deleted after 24 hours."""
+    pages = extract_pages(data, max_pages)
+    if problem := extraction_problem(pages):
+        raise ValueError(problem)
+    chunks = chunk_pages(clean_pages(pages), models.count_tokens)
+    if not chunks:
+        raise ValueError("no text outside the references")
+    with conn.transaction():
+        paper_id = conn.execute(
+            """insert into papers (arxiv_id, version, title, authors, abstract, published,
+                                   content_hash, status, owner_id, expires_at)
+               values (%s, 1, %s, '{}', '', current_date, %s, 'ready', %s,
+                       now() + interval '24 hours') returning id""",
+            [f"upload-{secrets.token_hex(8)}", title, _sha(data), owner],
+        ).fetchone()[0]
+        _save_chunks(conn, paper_id, title, chunks)
+    return paper_id
 
 
 def library_ids() -> list[str]:
