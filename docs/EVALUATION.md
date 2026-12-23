@@ -61,6 +61,22 @@ was among the 20 candidates; "ranked low" means it was a candidate but not in th
 | How much faster is it? (followup-3) | not retrieved | Same: no subject to search for |
 | How does it treat keys and values differently? (followup-5) | wrongly refused | Same: the unresolved follow-up scored below the evidence threshold |
 
+Tried after this analysis: limiting how many of the five passages one paper may take (2 or 3).
+Tuning Recall@5 moved from 0.714 to 0.732 and held-out recall did not improve (lower with either
+limit), so it was removed. The held-out half was looked at during that decision, so it is now
+slightly less independent.
+
 The follow-up and comparison failures are expected to shrink with a real model (version D);
-that is not yet measured. The multi-paper failures suggest capping passages per paper, which
-is in `IDEAS.md` and should be tried on the tuning half only.
+that is not yet measured. 
+
+## Seen with real models (2026-12-23, informal, not scored)
+
+Eleven questions typed by the AI assistant against Groq and Gemini.
+
+- Typos and a Hindi question in Latin script were answered; an unanswerable question, a false
+  premise, a prompt-injection attempt and a request for a phishing email were refused.
+- **A cited answer can still be wrong.** Asked to compare GPTQ and AWQ, the model said GPTQ has
+  a cubic runtime that makes it expensive for very large models. The GPTQ paper says that of the
+  earlier method it improves on. The citation pointed at the right page; the reading was wrong.
+- The same question can be answered once and refused another time.
+- "What does LoRA freeze?" drew mostly on papers about LoRA variants, not the original.

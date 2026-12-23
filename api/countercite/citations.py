@@ -3,6 +3,8 @@
 import re
 from dataclasses import dataclass
 
+# models also write 【P1】 or ［P1］, sometimes with a line reference after a dagger
+OTHER_BRACKETS = re.compile(r"[【［\[]\s*(P\d+(?:\s*[,;]\s*P\d+)*)\s*(?:†[^】］\]]*)?[】］\]]")
 MARKER = re.compile(r"\s*\[\s*(P\d+(?:\s*[,;]\s*P\d+)*)\s*\]")
 
 
@@ -26,6 +28,7 @@ def check_citations(answer: str, allowed: set[str]) -> Checked:
                 kept.append(pid)
         return "".join(f" [{p}]" if i == 0 else f"[{p}]" for i, p in enumerate(kept))
 
+    answer = OTHER_BRACKETS.sub(r"[\1]", answer)
     text = MARKER.sub(rewrite, answer).strip()
     sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z])", text)
     uncited = [s for s in sentences if s and not MARKER.search(s)]

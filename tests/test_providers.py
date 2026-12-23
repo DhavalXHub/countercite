@@ -3,11 +3,14 @@ import json
 import httpx
 import pytest
 from countercite.llm import (
+    COOLDOWN,
     AllUnavailable,
     Fallback,
     Gemini,
     Groq,
+    LLMResult,
     Unavailable,
+    from_env,
     gemini_allowed,
 )
 
@@ -134,3 +137,48 @@ def test_no_providers_is_unavailable():
 )
 def test_free_gemini_is_not_used_for_europe_or_unknown_places(country, allowed):
     assert gemini_allowed(country) is allowed
+
+
+def test_a_lighter_gemini_model_is_the_last_resort(monkeypatch):
+    for name, value in [("LLM_PROVIDER", "live"), ("GEMINI_API_KEY", "k"), ("GROQ_API_KEY", "k")]:
+        monkeypatch.setenv(name, value)
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    order = [(type(p).__name__, p.model) for p in from_env("IN").providers]
+    assert order == [
+        ("Groq", "openai/gpt-oss-120b"),
+        ("Gemini", "gemini-3.8-flash"),
+        ("Gemini", "gemini-3.5-flash-lite"),
+    ]
+    assert [type(p).__name__ for p in from_env("DE").providers] == ["Groq"]
+
+
+class Counting:
+    def __init__(self, model, fail=False):
+        self.model, self.fail, self.calls = model, fail, 0
+
+    def generate(self, system, prompt):
+        self.calls += 1
+        if self.fail:
+            raise Unavailable("down")
+        return LLMResult("ok", self.model, 1, 1)
+
+
+def test_a_provider_that_failed_sits_out_for_a_while():
+    clock, cooling = [1000.0], {}
+    bad, good = Counting("bad", fail=True), Counting("good")
+
+    def ask():
+        chain = Fallback([bad, good], cooling=cooling, now=lambda: clock[0])
+        return chain.generate("s", "p").provider
+
+    assert [ask(), ask()] == ["good", "good"]
+    assert bad.calls == 1
+    clock[0] += COOLDOWN + 1
+    ask()
+    assert bad.calls == 2
+
+
+def test_if_everything_is_sitting_out_it_is_tried_anyway():
+    only = Counting("only")
+    chain = Fallback([only], cooling={("Counting", "only"): 9e12})
+    assert chain.generate("s", "p").provider == "only"
