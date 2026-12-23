@@ -6,9 +6,18 @@ Sign in as the owner and call `POST /api/admin/live` with `{"on": false}`, or ru
 in the database console. Saved examples and reading keep working.
 
 ## Roll back a bad deploy
-In the Vercel dashboard open the project, choose Deployments, pick the last good one and
-"Promote to Production" (or run `vercel rollback`). Database migrations only add things, so an
-older version keeps working. Not yet rehearsed: there is no deployment.
+```sh
+npx vercel@latest ls countercite-app                 # find the last good deployment
+npx vercel@latest rollback <deployment-url> --yes    # without a URL it only reports status
+npx vercel@latest promote <newer-url> --yes          # to go forward again
+```
+The dashboard's Deployments page does the same. Database migrations only add things, so an older
+version keeps working. Rehearsed 2026-12-23: back one release and forward, healthy both times.
+
+## Deploy
+`npx vercel@latest deploy --prod` from the project root. New database or new app-user password:
+`python scripts/setup_database.py`, then update `DATABASE_URL` in Vercel and the
+`LIBRARY_DATABASE_URL` secret in GitHub.
 
 ## Back up and restore the database
 ```sh
