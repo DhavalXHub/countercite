@@ -84,3 +84,17 @@ Eleven questions typed by the AI assistant against Groq and Gemini.
   earlier method it improves on. The citation pointed at the right page; the reading was wrong.
 - The same question can be answered once and refused another time.
 - "What does LoRA freeze?" drew mostly on papers about LoRA variants, not the original.
+
+## Wrong answers with real citations (2026-12-23)
+
+While preparing the saved examples, the assistant read each answer against its cited passages.
+Four generated answers were rejected for stating something the cited page does not say:
+
+- QLoRA memory, twice: once claimed LoRA weights dominate training memory (the page says the
+  opposite), once read the size of the quantization constants as the size of the model weights.
+- AWQ: described the paper's motivating experiment (keep important weights in FP16) as the
+  method, which scales weight channels instead.
+- LoRA freezing: answered from a special experiment in the LoRA+ paper.
+
+A citation here shows where to check, not that the claim is right. The saved examples are
+selected ones and are not a measure of accuracy.

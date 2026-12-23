@@ -129,7 +129,7 @@ export default function Ask() {
                     {e.question} (saved example)
                   </button>
                 ))}
-                {QUESTIONS.map((q) => (
+                {QUESTIONS.filter((q) => !examples.some((e) => e.question === q)).map((q) => (
                   <button type="button" className="textbutton" key={q} onClick={() => ask(q)}>
                     {q}
                   </button>

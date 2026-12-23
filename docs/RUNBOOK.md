@@ -28,3 +28,8 @@ it private. `tests/test_hardening.py` tests the round trip.
 ## Errors
 Every response has `x-request-id`; the same ID is in the server log with the route, status,
 time and error type. Questions, cookies and keys are not logged.
+
+## Saved examples
+
+`python scripts/make_examples.py` asks the real models and writes `eval/examples.json`. Read every
+answer against its passages, then `python scripts/make_examples.py --load`.
