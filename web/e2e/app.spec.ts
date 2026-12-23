@@ -1,0 +1,138 @@
+import { createHmac } from "node:crypto";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+
+const SECRET = "e".repeat(40); // the dummy value from scripts/e2e_server.py
+
+async function signIn(context: BrowserContext, name: "alice" | "admin") {
+  const token = `token-${name}`;
+  const signature = createHmac("sha256", SECRET).update(token).digest("base64");
+  await context.addCookies([
+    { name: "better-auth.session_token", value: encodeURIComponent(`${token}.${signature}`), url: "http://localhost:3000" },
+  ]);
+}
+
+/** Load a page and wait until it can respond to typing. */
+async function open(page: Page, path: string) {
+  await page.goto(path);
+  await page.waitForLoadState("networkidle");
+}
+
+const LORA = "How does LoRA keep the original weights?";
+
+async function ask(page: Page, question: string) {
+  await page.getByRole("textbox", { name: /question|follow-up/i }).fill(question);
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+}
+
+test("guest asks, opens a citation and sees how the answer was made", async ({ page }) => {
+  await open(page, "/");
+  await ask(page, LORA);
+  const marker = page.getByRole("button", { name: "Evidence 1" });
+  await marker.click();
+  await expect(marker).toHaveAttribute("aria-pressed", "true");
+  const evidence = page.locator('.evidence[data-active="true"]');
+  await expect(evidence).toContainText("Low Rank Adapters");
+  await expect(evidence.getByRole("link", { name: /Open the PDF at page 2/ })).toHaveAttribute(
+    "href",
+    "https://arxiv.org/pdf/1111.00001v1#page=2",
+  );
+  await page.getByText("How this answer was made").click();
+  await expect(page.getByRole("columnheader", { name: "Rerank score" })).toBeVisible();
+});
+
+test("an unanswerable question is refused with the closest passages", async ({ page }) => {
+  await open(page, "/");
+  await ask(page, "What is the boiling point of tungsten?");
+  await expect(page.getByText("The selected papers do not answer this question.")).toBeVisible();
+});
+
+test("on a phone the evidence opens in a sheet", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await open(page, "/");
+  await ask(page, LORA);
+  await page.getByRole("button", { name: "Evidence 1" }).click();
+  await expect(page.getByRole("dialog", { name: "Evidence" })).toContainText("Low Rank Adapters");
+});
+
+test("compare two papers and export", async ({ page }) => {
+  await open(page, "/compare");
+  await page.getByRole("checkbox", { name: /Low Rank Adapters/ }).check();
+  await page.getByRole("checkbox", { name: /Pruning Networks/ }).check();
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  await expect(page.getByRole("rowheader", { name: "Limitations" })).toBeVisible();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download CSV" }).click();
+  expect((await download).suggestedFilename()).toBe("comparison.csv");
+});
+
+test("contradictions show both sides and no winner", async ({ page }) => {
+  await open(page, "/contradictions");
+  await page.getByRole("checkbox", { name: /Low Rank Adapters/ }).check();
+  await page.getByRole("checkbox", { name: /Pruning Networks/ }).check();
+  await page.getByRole("button", { name: "Find disagreements" }).click();
+  await expect(page.getByRole("heading", { name: "Unclear" })).toBeVisible();
+  await expect(page.locator(".evidence")).toHaveCount(2);
+});
+
+test("a guest can search but cannot add or reach admin actions", async ({ page }) => {
+  await open(page, "/search");
+  await page.getByRole("textbox", { name: "Words or a phrase" }).fill("teaching small models");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Knowledge Distillation" })).toBeVisible();
+  await page.getByRole("button", { name: "Add to assistant" }).click();
+  await expect(page.getByText("Sign in to do this.")).toBeVisible();
+  const admin = await page.request.post("/api/admin/live", { data: { on: false }, headers: { origin: "http://localhost:3000" } });
+  expect(admin.status()).toBe(401);
+});
+
+test("a signed-in user adds a paper, keeps a chat and deletes the account", async ({ page, context, browserName }) => {
+  test.skip(browserName !== "chromium", "changes shared test data, so it runs once");
+  await signIn(context, "alice");
+  await open(page, "/search");
+  await page.getByRole("textbox", { name: "Words or a phrase" }).fill("student and teacher models");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("button", { name: "Add to assistant" }).click();
+  await page.getByRole("link", { name: "Added: ask about it" }).click();
+  await expect(page.getByText("Asking 1 selected paper")).toBeVisible();
+  await ask(page, "What does the student model learn from?");
+  await expect(page.getByRole("button", { name: "Evidence 1" })).toBeVisible();
+
+  const admin = await page.request.get("/api/admin/usage");
+  expect(admin.status()).toBe(403);
+
+  await open(page, "/account");
+  await expect(page.getByText("What does the student model learn from?")).toBeVisible();
+  await page.getByRole("button", { name: "Delete my account" }).click();
+  await page.getByRole("button", { name: "Yes, delete everything" }).click();
+  await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
+});
+
+test("the admin can reach admin actions", async ({ page, context }) => {
+  await signIn(context, "admin");
+  const response = await page.request.get("/api/admin/usage");
+  expect(response.status()).toBe(200);
+});
+
+test("every view passes the accessibility scan and logs no errors", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  page.on("pageerror", (e) => errors.push(e.message));
+  for (const path of ["/", "/search", "/library", "/compare", "/contradictions", "/evaluation", "/privacy"]) {
+    await page.goto(path);
+    await page.waitForLoadState("networkidle");
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map((v) => `${path} ${v.id}: ${v.nodes[0].target}`)).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});
+
+test("unknown addresses get a 404 page and security headers are set", async ({ page }) => {
+  const response = await page.goto("/nothing-here");
+  expect(response!.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  const home = await page.request.get("/");
+  expect(home.headers()["content-security-policy"]).toContain("script-src 'self' 'nonce-");
+  expect(home.headers()["x-frame-options"]).toBe("DENY");
+  expect(home.headers()["x-content-type-options"]).toBe("nosniff");
+});
