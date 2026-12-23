@@ -13,6 +13,7 @@ from .pipeline import pdf_url
 log = logging.getLogger("countercite")
 ATOM = arxiv.ATOM
 PER_PAGE = 15
+MODEL_CHARS = 400  # of each title and abstract; more made search take 20 s on the one-CPU host
 ARXIV_ID = re.compile(r"arxiv\.org/(?:abs|pdf)/(\d{4}\.\d{4,5})", re.I)
 
 
@@ -89,7 +90,7 @@ def _from_arxiv(query: str, client: httpx.Client, delay: float) -> list[dict]:
         params={
             "search_query": " OR ".join(f"all:{w}" for w in words),
             "sortBy": "relevance",
-            "max_results": 40,
+            "max_results": 25,
         },  # fmt: skip
     )
     response.raise_for_status()
@@ -147,12 +148,12 @@ def candidates(conn, query: str, viewer, client: httpx.Client, delay: float) -> 
         unique.setdefault(key, item)
     items = list(unique.values())
     if items:
-        texts = [f"{i['title']}. {i['abstract'][:1000]}" for i in items]
+        texts = [f"{i['title']}. {i['abstract']}"[:MODEL_CHARS] for i in items]
         similarity = models.embed(texts) @ models.embed([query], query=True)[0]
         order = sorted(range(len(items)), key=lambda n: -similarity[n])
-        head = order[: PER_PAGE * 2]
+        head = order[:PER_PAGE]
         scores = dict(zip(head, models.rerank(query, [texts[n] for n in head]), strict=True))
-        order = sorted(head, key=lambda n: -scores[n]) + order[PER_PAGE * 2 :]
+        order = sorted(head, key=lambda n: -scores[n]) + order[PER_PAGE:]
         items = [items[n] for n in order]
     return {"items": items, "failed_sources": failed}
 

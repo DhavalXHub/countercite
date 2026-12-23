@@ -194,3 +194,11 @@ test("when no live answer is available the page says so and stays usable", async
   await expect(page.getByRole("textbox", { name: "Ask a follow-up" })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("a new answer is brought into view", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 400 });
+  await open(page, "/");
+  const question = "How does speculative decoding speed up generation without changing the output?";
+  await page.getByRole("button", { name: question }).click();
+  await expect(page.getByRole("heading", { name: question })).toBeInViewport();
+});

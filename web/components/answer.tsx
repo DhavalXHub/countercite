@@ -8,7 +8,7 @@ import { Skeleton } from "@astryxdesign/core/Skeleton";
 import { Table } from "@astryxdesign/core/Table";
 import { Text } from "@astryxdesign/core/Text";
 import { VStack } from "@astryxdesign/core/VStack";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Answer, Citation, Trace, TracePassage } from "@/lib/api";
 import { Marker, Passage } from "./evidence";
 
@@ -44,6 +44,10 @@ export function AnswerView({ turn }: { turn: Turn }) {
   const text = result?.answer ?? turn.text;
   const waiting = !result && !turn.error;
 
+  const section = useRef<HTMLElement>(null);
+  // a new question replaces what the reader was looking at, so bring it to the top
+  useEffect(() => section.current?.scrollIntoView({ block: "start" }), []);
+
   const open = (id: string) => {
     setActive(id);
     if (narrow) setSheet(true);
@@ -52,7 +56,7 @@ export function AnswerView({ turn }: { turn: Turn }) {
   const current = citations.find((c) => c.id === active);
 
   return (
-    <section className="rule" aria-busy={waiting}>
+    <section ref={section} className="rule answer" aria-busy={waiting}>
       <div className="split">
         <VStack gap={4}>
           <Heading level={2}>{turn.question}</Heading>
