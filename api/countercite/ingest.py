@@ -1,0 +1,107 @@
+"""Offline ingestion. Resumable: each paper commits on its own, and a version is done once.
+
+Run: python -m countercite.ingest 2106.09685 2305.14314
+"""
+
+import hashlib
+import os
+import sys
+
+import httpx
+import psycopg
+
+from . import arxiv, db, models
+from .fetch import FetchError, fetch_pdf
+from .pdf import extract_pages
+from .text import chunk_pages, clean_pages, extraction_problem
+
+
+def _sha(data: bytes | str) -> str:
+    return hashlib.sha256(data.encode() if isinstance(data, str) else data).hexdigest()
+
+
+def _save_paper(conn, paper: arxiv.Paper, status: str, reason: str | None, digest: str | None):
+    return conn.execute(
+        """insert into papers (arxiv_id, version, title, authors, abstract, published,
+                               content_hash, status, skip_reason)
+           values (%s, %s, %s, %s, %s, %s, %s, %s, %s) returning id""",
+        [
+            paper.arxiv_id,
+            paper.version,
+            paper.title,
+            paper.authors,
+            paper.abstract,
+            paper.published,
+            digest,
+            status,
+            reason,
+        ],
+    ).fetchone()[0]
+
+
+def _ingest_one(conn: psycopg.Connection, paper: arxiv.Paper, client, delay: float) -> str:
+    arxiv.wait_turn(delay)
+    data = fetch_pdf(paper.pdf_url, client=client)  # network errors are retried next run
+    try:
+        pages = extract_pages(data)
+        problem = extraction_problem(pages)
+    except Exception as error:  # a hostile or broken PDF must not stop the run
+        pages, problem = [], f"unreadable PDF: {type(error).__name__}"
+    chunks = [] if problem else chunk_pages(clean_pages(pages), models.count_tokens)
+    if not problem and not chunks:
+        problem = "no text outside the references"
+
+    with conn.transaction():
+        if problem:
+            _save_paper(conn, paper, "skipped", problem, _sha(data))
+            return f"skipped: {problem}"
+        paper_id = _save_paper(conn, paper, "ready", None, _sha(data))
+        vectors = models.embed([f"{paper.title}. {c.section}. {c.text}" for c in chunks])
+        conn.cursor().executemany(
+            """insert into chunks (paper_id, ord, section, page_start, page_end, text,
+                                   content_hash, embed_model, embedding)
+               values (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+            [
+                (
+                    paper_id,
+                    i,
+                    c.section,
+                    c.page_start,
+                    c.page_end,
+                    c.text,
+                    _sha(c.text),
+                    models.EMBED_ID,
+                    vector,
+                )
+                for i, (c, vector) in enumerate(zip(chunks, vectors, strict=True))
+            ],
+        )
+    return "ready"
+
+
+def ingest(conn, ids: list[str], *, client: httpx.Client, delay: float = arxiv.DELAY) -> dict:
+    report = {}
+    for paper in arxiv.fetch_metadata(ids, client, delay):
+        known = conn.execute(
+            "select 1 from papers where arxiv_id = %s and version = %s",
+            [paper.arxiv_id, paper.version],
+        ).fetchone()
+        conn.commit()
+        if known:
+            report[paper.arxiv_id] = "already ingested"
+            continue
+        try:
+            report[paper.arxiv_id] = _ingest_one(conn, paper, client, delay)
+        except FetchError as error:
+            report[paper.arxiv_id] = f"failed, will retry: {error}"
+        conn.commit()
+        print(paper.arxiv_id, report[paper.arxiv_id], flush=True)
+    return report
+
+
+if __name__ == "__main__":
+    url = os.environ["DATABASE_MIGRATION_URL"]
+    db.migrate(url)
+    headers = {"user-agent": "countercite/0.1 (research paper assistant)"}
+    with db.connect(url) as connection, httpx.Client(timeout=30, headers=headers) as http:
+        ingest(connection, sys.argv[1:], client=http)
