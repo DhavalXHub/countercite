@@ -28,3 +28,5 @@
 - Figure and table search (feature 14) searches captions only. Rebuilding table cells as Markdown from PDF text was not reliable for borderless academic tables, so tables and charts are not read, and the page says so.
 - Uploads are sent as the raw PDF body (no multipart dependency), capped at 4 MB and 40 pages. The file is not stored. Expired text is deleted at the next request after 24 hours, and questions that used an upload are not saved as chats.
 - Weekly library update: at most 3 papers a run and 150 in total; off until the LIBRARY_DATABASE_URL secret exists.
+- Providers are tried Groq, then Gemini, then a light Gemini model (changed after real calls: the main Gemini models returned 503 or 429 and stalled, Groq answered in about a second). A provider that fails sits out 90 s.
+- A per-paper limit on retrieved passages was tried and removed: no held-out gain.

@@ -224,7 +224,8 @@ def create_app(
     def cache_key(kind: str, payload) -> str:
         parts = [kind, insights.VERSION, pipeline.SYSTEM, payload,
                  os.environ.get("LLM_PROVIDER", "mock"), os.environ.get("GEMINI_MODEL"),
-                 os.environ.get("GROQ_MODEL"), repr(config)]  # fmt: skip
+                 os.environ.get("GROQ_MODEL"), os.environ.get("GEMINI_FALLBACK_MODEL"),
+                 repr(config)]  # fmt: skip
         return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
 
     def cached(conn, key: str):

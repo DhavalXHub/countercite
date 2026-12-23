@@ -19,7 +19,7 @@
    "not measured",
    "5 of 7",
    "0 of 26",
-   "18 ms"
+   "30 ms"
   ],
   [
    "B. A + full-text search",
@@ -39,7 +39,7 @@
    "not measured",
    "7 of 7",
    "0 of 26",
-   "1954 ms"
+   "2470 ms"
   ],
   [
    "D. C + rewriting and retry",

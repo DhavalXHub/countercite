@@ -19,7 +19,9 @@ import httpx
 log = logging.getLogger("countercite")
 Stream = Generator[str, None, "LLMResult"]
 MAX_OUTPUT_TOKENS = 1200
-TIMEOUT = 45
+TIMEOUT = 20  # a stalled provider must not hold the visitor while another could answer
+COOLDOWN = 90  # seconds a provider sits out after failing
+COOLING: dict[tuple, float] = {}  # shared by the requests one server instance handles
 
 
 @dataclass
@@ -171,13 +173,32 @@ class Fallback:
 
     BACKOFF = 2.0
 
-    def __init__(self, providers: list, sleep: Callable[[float], None] = time.sleep):
-        self.providers, self.sleep = providers, sleep
+    def __init__(
+        self,
+        providers: list,
+        sleep: Callable[[float], None] = time.sleep,
+        cooling: dict | None = None,
+        now: Callable[[], float] = time.monotonic,
+    ):
+        self.providers, self.sleep, self.now = providers, sleep, now
+        self.cooling = {} if cooling is None else cooling
+
+    @staticmethod
+    def _name(provider) -> tuple:
+        return type(provider).__name__, getattr(provider, "model", "")
 
     def _attempts(self):
-        for provider in self.providers:
+        rested = [p for p in self.providers if self.cooling.get(self._name(p), 0) <= self.now()]
+        for provider in rested or self.providers:
             yield provider, False
             yield provider, True
+
+    def _failed(self, provider, error: Unavailable, retry: bool):
+        """Returns the provider to skip. A first rate limit still gets its one retry."""
+        log.warning("%s unavailable: %s", type(provider).__name__, error)
+        if retry or not error.rate_limited:
+            self.cooling[self._name(provider)] = self.now() + COOLDOWN
+        return None if error.rate_limited else provider
 
     def generate(self, system: str, prompt: str) -> LLMResult:
         skip = None
@@ -189,8 +210,7 @@ class Fallback:
             try:
                 return provider.generate(system, prompt)
             except Unavailable as error:
-                log.warning("%s unavailable: %s", type(provider).__name__, error)
-                skip = None if error.rate_limited else provider
+                skip = self._failed(provider, error, retry)
         raise AllUnavailable("no provider could answer")
 
     def stream(self, system: str, prompt: str) -> Stream:
@@ -211,10 +231,9 @@ class Fallback:
                     started = True
                     yield piece
             except Unavailable as error:
-                log.warning("%s unavailable: %s", type(provider).__name__, error)
+                skip = self._failed(provider, error, retry)
                 if started:  # part of an answer is already on screen; do not splice another in
                     break
-                skip = None if error.rate_limited else provider
         raise AllUnavailable("no provider could answer")
 
 
@@ -283,8 +302,14 @@ def from_env(country: str | None) -> LLM:
     if os.environ.get("LLM_PROVIDER", "mock") == "mock":
         return MockLLM()
     providers: list = []
-    if (key := os.environ.get("GEMINI_API_KEY")) and gemini_allowed(country):
-        providers.append(Gemini(key, os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")))
+    europe_ok = gemini_allowed(country)
+    gemini = os.environ.get("GEMINI_API_KEY") if europe_ok else None
+    # Groq first: it answers in about a second, and its free tier does not train on the content
     if key := os.environ.get("GROQ_API_KEY"):
         providers.append(Groq(key, os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")))
-    return Fallback(providers)
+    if gemini:
+        providers.append(Gemini(gemini, os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")))
+        # the main free model is often overloaded; the light one usually still answers
+        light = os.environ.get("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")
+        providers.append(Gemini(gemini, light))
+    return Fallback(providers, cooling=COOLING)
