@@ -176,3 +176,21 @@ test("unknown addresses get a 404 page and security headers are set", async ({ p
     expect(headers["cross-origin-resource-policy"], url).toBe("same-origin");
   }
 });
+
+test("when no live answer is available the page says so and stays usable", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  const result = { unavailable: "You have used today's live questions. Saved examples still work." };
+  await page.route("**/api/ask", (route) =>
+    route.fulfill({
+      contentType: "text/event-stream",
+      body: `data: ${JSON.stringify({ type: "done", result })}\n\n`,
+    }),
+  );
+  await open(page, "/");
+  await ask(page, LORA);
+  await expect(page.getByText("You have used today's live questions.")).toBeVisible();
+  await ask(page, "A second question");
+  await expect(page.getByRole("textbox", { name: "Ask a follow-up" })).toBeVisible();
+  expect(errors).toEqual([]);
+});
