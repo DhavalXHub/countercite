@@ -20,7 +20,7 @@ defusedxml==0.7.1
     # via countercite
 fastapi==0.168.1
     # via countercite
-filelock==4.6.1
+filelock==4.7.0
     # via huggingface-hub
 flatbuffers==26.12.11
     # via onnxruntime
