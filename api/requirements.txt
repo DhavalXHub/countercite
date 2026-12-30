@@ -79,7 +79,7 @@ pydantic==2.14.4
     # via fastapi
 pydantic-core==2.50.5
     # via pydantic
-pypdfium2==5.15.2
+pypdfium2==5.16.0
     # via countercite
 pyyaml==6.0.5
     # via huggingface-hub
