@@ -83,7 +83,7 @@ pypdfium2==5.15.2
     # via countercite
 pyyaml==6.0.5
     # via huggingface-hub
-starlette==1.10.0
+starlette==1.11.2
     # via fastapi
 tokenizers==0.23.3
     # via countercite
