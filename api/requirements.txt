@@ -42,7 +42,7 @@ httpx2==2.18.1
     # via huggingface-hub
 httpx2-jsfetch==1.0 ; sys_platform == 'emscripten'
     # via httpx2
-huggingface-hub==2.7.0
+huggingface-hub==2.8.0
     # via
     #   countercite
     #   tokenizers
